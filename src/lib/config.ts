@@ -13,9 +13,9 @@ export const BRAND = {
   fullName: "INFINITY RENT A CAR",
   arabicName: "أنفنتي لتأجير السيارات",
   tagline: "Dubai economy car rental, open 24 hours.",
-  phone: "+971 50 000 0000", // placeholder — replace with real number
-  whatsapp: "971500000000", // placeholder — replace with real WhatsApp number
-  email: "bookings@infinityrentacar.example", // placeholder
+  phone: "+971 55 202 0010", // placeholder — replace with real number
+  whatsapp: "971552020010", // placeholder — replace with real WhatsApp number
+  email: "info@infinityrentcar.com", // placeholder
   address: "Abu Hail, 24th St, Dubai, United Arab Emirates",
   hours: "Open 24 hours · every day",
   rating: 4.9,
