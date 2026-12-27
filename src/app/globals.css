@@ -120,3 +120,12 @@ button{font:inherit;cursor:pointer}
   .footer{grid-template-columns:1fr}
   .features{grid-template-columns:1fr}
 }
+
+/* INFINITY RENT A CAR — Arabic name + WhatsApp */
+.logo-wrap{display:flex;flex-direction:column;line-height:1.05}
+.logo-ar{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:0}
+.footer-ar{font-size:16px;margin:4px 0}
+.btn-whatsapp{background:#25d366;color:#fff;box-shadow:0 6px 20px rgba(37,211,102,.35)}
+.btn-whatsapp:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.whatsapp-float{position:fixed;right:18px;bottom:18px;z-index:50;background:#25d366;color:#fff;font-weight:800;padding:14px 20px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.whatsapp-float:hover{filter:brightness(1.07)}

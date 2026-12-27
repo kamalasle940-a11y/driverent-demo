@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { BRAND, money } from "@/lib/config";
+import { BRAND, money, whatsappUrl } from "@/lib/config";
 import { CARS, EXTRAS, type Car, type Category } from "@/lib/cars";
 import CarArt from "@/components/CarArt";
 
-const CATS: ("All" | Category)[] = ["All", "Economy", "Compact", "Sedan", "SUV", "Luxury", "Van"];
+const CATS: ("All" | Category)[] = ["All", "Economy", "Compact", "Sedan", "SUV", "Luxury"];
 const today = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
 const daysBetween = (a: string, b: string) => Math.max(1, Math.round((+new Date(b) - +new Date(a)) / 86400000) || 1);
 
@@ -28,14 +28,14 @@ export default function Home() {
   const days = daysBetween(pickup, ret);
   const locName = BRAND.locations.find((l) => l.id === location)?.name ?? "";
 
-  useEffect(() => { try { setBookings(JSON.parse(localStorage.getItem("driverent-bookings") || "[]")); } catch {} }, []);
+  useEffect(() => { try { setBookings(JSON.parse(localStorage.getItem("infinity-rentacar-bookings") || "[]")); } catch {} }, []);
   const saveBooking = (b: Booking) => {
     const next = [b, ...bookings]; setBookings(next);
-    localStorage.setItem("driverent-bookings", JSON.stringify(next));
+    localStorage.setItem("infinity-rentacar-bookings", JSON.stringify(next));
   };
   const cancelBooking = (code: string) => {
     const next = bookings.filter((b) => b.code !== code); setBookings(next);
-    localStorage.setItem("driverent-bookings", JSON.stringify(next));
+    localStorage.setItem("infinity-rentacar-bookings", JSON.stringify(next));
   };
 
   const fleet = useMemo(() => {
@@ -50,12 +50,13 @@ export default function Home() {
   return (
     <main>
       <header className="nav">
-        <a className="logo" href="#top">{BRAND.name}<span>.</span></a>
+        <a className="logo-wrap" href="#top"><span className="logo">{BRAND.name}<span> RENT A CAR</span></span><span className="logo-ar" lang="ar" dir="rtl">{BRAND.arabicName}</span></a>
         <nav>
           <a href="#fleet">Cars</a><a href="#deals">Deals</a><a href="#locations">Locations</a><a href="#faq">FAQ</a>
         </nav>
         <div className="nav-actions">
-          <a className="nav-phone" href={`tel:${BRAND.phone}`}>{BRAND.phone}</a>
+          <a className="nav-phone" href={`tel:${BRAND.phone.replace(/\s/g, "")}`}>{BRAND.phone}</a>
+          <a className="btn btn-whatsapp" href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp us</a>
           <button className="btn btn-ghost" onClick={() => setShowBookings(true)}>
             My bookings{bookings.length ? ` (${bookings.length})` : ""}
           </button>
@@ -65,9 +66,9 @@ export default function Home() {
       {/* HERO + SEARCH */}
       <section className="hero" id="top">
         <div className="hero-inner">
-          <p className="hero-kicker">Kitchener · Waterloo · Toronto · Airports</p>
+          <p className="hero-kicker">Abu Hail, Dubai · Open 24 hours · ★ {BRAND.rating} ({BRAND.reviews} reviews)</p>
           <h1>{BRAND.tagline}</h1>
-          <p className="hero-sub">New cars, unlimited kilometres, free cancellation up to 24h before pickup. Prices in {BRAND.currency}, no surprises at the counter.</p>
+          <p className="hero-sub">Economy cars from {money(65)}/day in the heart of Dubai. Free cancellation up to 24h before pickup. Prices in {BRAND.currency} ({BRAND.currencySymbol}), no surprises at the counter.</p>
           <form className="search" onSubmit={(e) => { e.preventDefault(); scrollFleet(); }}>
             <label>Pickup location
               <select value={location} onChange={(e) => setLocation(e.target.value)}>
@@ -131,10 +132,10 @@ export default function Home() {
         <h2>Deals right now</h2>
         <div className="deal-grid">
           {[
-            ["Weekend escape", "25% off Friday–Monday rentals at Kitchener & Waterloo.", "WEEKEND25"],
-            ["Long rental, lower rate", "Rent 7+ days and the daily price drops automatically.", "Auto-applied"],
-            ["Airport pickup", "Free shuttle at Pearson (YYZ) and Waterloo (YKF).", "Auto-applied"],
-            ["Student discount", "15% off with a valid student ID, age 21+.", "STUDENT15"],
+            ["Monthly rental", "Rent by the month and save big on economy cars — ask us on WhatsApp.", "MONTHLY"],
+            ["Weekly rental", "Rent 7+ days and the daily price drops automatically.", "Auto-applied"],
+            ["Airport delivery", "We deliver to Dubai Airport (DXB) arrivals, 24 hours a day.", "Auto-applied"],
+            ["Free delivery in Dubai", "Free car delivery in Deira & Abu Hail on rentals of 3+ days.", "Auto-applied"],
           ].map(([t, d, code]) => (
             <div className="deal" key={t}><h3>{t}</h3><p>{d}</p><span className="code">{code}</span></div>
           ))}
@@ -146,12 +147,12 @@ export default function Home() {
         <h2>Why rent with {BRAND.name}?</h2>
         <div className="why-grid">
           {[
-            ["Unlimited kilometres", "Drive to Toronto, Niagara or the cottage — no per-km charges on most cars."],
+            ["Economy prices", "Dubai's best-value economy cars from AED 65/day, with monthly deals too."],
             ["Free cancellation", "Plans change. Cancel free up to 24 hours before pickup, full refund."],
-            ["Winter-ready fleet", "AWD options and winter tires fitted November to April, included."],
-            ["No counter surprises", "The price you book is the price you pay. Taxes shown before you confirm."],
-            ["24/7 roadside help", "Flat tire or dead battery? One call, we sort it — anywhere in Ontario."],
-            ["Fast pickup", "Book online, show your licence, drive away in under 10 minutes."],
+            ["Open 24 hours", "Landing at 3 AM? Our Abu Hail office and DXB delivery never close."],
+            ["No counter surprises", "The price you book is the price you pay. 5% VAT shown before you confirm."],
+            ["24/7 roadside help", "Flat tyre or dead battery? One call or WhatsApp, we sort it — anywhere in the UAE."],
+            ["Book on WhatsApp", "Message us on WhatsApp and drive away in under 10 minutes."],
           ].map(([t, d]) => <div className="why" key={t}><h3>{t}</h3><p>{d}</p></div>)}
         </div>
       </section>
@@ -175,10 +176,10 @@ export default function Home() {
         <h2>Frequently asked questions</h2>
         <div className="faq">
           {[
-            ["What do I need to rent?", "A valid driver's licence held for at least 1 year, a credit card in the driver's name, and government photo ID. Minimum age is 21 (25 for Luxury)."],
-            ["Is insurance included?", "Basic third-party liability is included in every rental. Add Full Protection at booking for a $0 deductible."],
-            ["Can I drive to the US?", "Yes — tell us at pickup so we note it on your contract. Unlimited-km cars stay unlimited across the border."],
-            ["What is the fuel policy?", "Full-to-full: pick up full, return full. Or prepay a tank in extras and return it empty."],
+            ["What do I need to rent?", "UAE residents: Emirates ID + valid UAE driving licence. Tourists: passport, visit visa and an international driving permit (or a licence from an approved country). Minimum age is 21 (25 for Luxury)."],
+            ["Is insurance included?", "Basic insurance is included in every rental. Add Full Protection at booking for zero excess."],
+            ["Can I drive to other Emirates?", "Yes — drive anywhere in the UAE, including Abu Dhabi and Sharjah. Salik tolls are charged at cost. Oman trips need prior approval."],
+            ["What is the fuel policy?", "Same-to-same: return the car with the same fuel level you picked it up with. Or prepay a tank in extras and return it empty."],
             ["Can someone else drive?", "Yes, add an Additional Driver in extras — they must show their licence at pickup."],
             ["How do I cancel?", "Free cancellation up to 24 hours before pickup from My Bookings or by phone. Prepaid amounts are refunded in full."],
           ].map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
@@ -187,14 +188,18 @@ export default function Home() {
 
       <footer className="footer">
         <div>
-          <p className="logo">{BRAND.name}<span>.</span></p>
+          <p className="logo">{BRAND.name}<span> RENT A CAR</span></p>
+          <p className="logo-ar footer-ar" lang="ar" dir="rtl">{BRAND.arabicName}</p>
           <p>{BRAND.tagline}</p>
+          <p>★ {BRAND.rating} · {BRAND.reviews} Google reviews</p>
         </div>
         <div><h4>Rent</h4><a href="#fleet">Cars</a><a href="#deals">Deals</a><a href="#locations">Locations</a></div>
-        <div><h4>Help</h4><a href="#faq">FAQ</a><a href={`tel:${BRAND.phone}`}>{BRAND.phone}</a><a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></div>
-        <div><h4>Company</h4><p>Demo website — company name, cars and prices are placeholders to be replaced.</p></div>
-        <p className="legal">© {new Date().getFullYear()} {BRAND.name}. Demo only — no real bookings are taken.</p>
+        <div><h4>Help</h4><a href="#faq">FAQ</a><a href={`tel:${BRAND.phone.replace(/\s/g, "")}`}>{BRAND.phone}</a><a href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp booking</a><a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></div>
+        <div><h4>Visit us</h4><p>{BRAND.address}</p><p>{BRAND.hours}</p></div>
+        <p className="legal">© {new Date().getFullYear()} {BRAND.fullName} · <span lang="ar">{BRAND.arabicName}</span> · Abu Hail, Dubai, UAE. Prices in AED, 5% VAT added at checkout.</p>
       </footer>
+
+      <a className="whatsapp-float" href={whatsappUrl()} target="_blank" rel="noreferrer" aria-label="Book on WhatsApp">WhatsApp booking</a>
 
       {detail && (
         <Modal onClose={() => setDetail(null)}>
@@ -265,12 +270,12 @@ function BookingFlow(props: {
   const extrasTotal = EXTRAS.filter((e) => extras.includes(e.id))
     .reduce((s, e) => s + (e.per === "day" ? e.price * days : e.price), 0);
   const subtotal = car.pricePerDay * days + extrasTotal;
-  const tax = subtotal * 0.13; // Ontario HST
+  const tax = subtotal * BRAND.vatRate; // UAE VAT 5%
   const total = subtotal + tax;
   const driverOk = name.trim().length > 1 && /.+@.+\..+/.test(email) && phone.trim().length >= 7;
 
   const confirm = () => {
-    const code = "DR-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    const code = "INF-" + Math.random().toString(36).slice(2, 8).toUpperCase();
     const b: Booking = {
       code, carId: car.id, carName: car.name, location: locName, pickup: props.pickup,
       pickupTime: props.pickupTime, ret: props.ret, returnTime: props.returnTime, days,
@@ -288,8 +293,9 @@ function BookingFlow(props: {
         <p className="confirm-code">{confirmed.code}</p>
         <p>{confirmed.carName} · {confirmed.location}<br />
           {confirmed.pickup} at {confirmed.pickupTime} → {confirmed.ret} at {confirmed.returnTime}</p>
-        <p>Total due at pickup: <strong>{money(confirmed.total)}</strong> (incl. HST)</p>
-        <p className="small">Show this code and your driver's licence at the counter. Free cancellation up to 24h before pickup. (Demo — nothing was charged.)</p>
+        <p>Total due at pickup: <strong>{money(confirmed.total)}</strong> (incl. 5% VAT)</p>
+        <p className="small">Show this code and your licence at pickup — or send it to us on WhatsApp to confirm instantly. Free cancellation up to 24h before pickup.</p>
+        <a className="btn btn-whatsapp" href={whatsappUrl(`Hello INFINITY RENT A CAR, my booking code is ${confirmed.code} (${confirmed.carName}, ${confirmed.pickup} to ${confirmed.ret}).`)} target="_blank" rel="noreferrer">Confirm on WhatsApp</a>
         <button className="btn btn-primary" onClick={props.onClose}>Done</button>
       </div>
     </Modal>
@@ -333,9 +339,9 @@ function BookingFlow(props: {
 
       {step === 3 && (
         <div className="form">
-          <label>Driver full name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Alex Smith" /></label>
+          <label>Driver full name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ahmed Khan" /></label>
           <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" /></label>
-          <label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(519) 555-0100" /></label>
+          <label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+971 50 000 0000" /></label>
           <label>Driver's licence number (optional now)<input value={licence} onChange={(e) => setLicence(e.target.value)} placeholder="Shown at pickup" /></label>
           <p className="small">Driver must be 21+ (25+ for Luxury) with licence held 1+ year and a credit card in their name.</p>
         </div>
@@ -351,11 +357,11 @@ function BookingFlow(props: {
               {EXTRAS.filter((e) => extras.includes(e.id)).map((e) => (
                 <tr key={e.id}><td>{e.name}{e.per === "day" ? ` × ${days}d` : ""}</td><td>{money(e.per === "day" ? e.price * days : e.price)}</td></tr>
               ))}
-              <tr><td>HST (13%)</td><td>{money(Math.round(tax * 100) / 100)}</td></tr>
+              <tr><td>VAT (5%)</td><td>{money(Math.round(tax * 100) / 100)}</td></tr>
               <tr className="total"><td>Total due at pickup</td><td>{money(Math.round(total * 100) / 100)}</td></tr>
             </tbody>
           </table>
-          <p className="small">No payment taken now in this demo. Free cancellation up to 24h before pickup.</p>
+          <p className="small">No payment taken now — pay at pickup by card or cash. Free cancellation up to 24h before pickup.</p>
         </div>
       )}
 
