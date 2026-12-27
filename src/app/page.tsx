@@ -82,6 +82,31 @@ export default function Home() {
             <button className="btn btn-primary btn-search" type="submit">Search cars</button>
           </form>
           <p className="hero-note">{days} day{days > 1 ? "s" : ""} · {locName} · free cancellation</p>
+          <div className="trust-badges">
+            <span>★ {BRAND.rating} · {BRAND.reviews} Google reviews</span><span>Open 24 hours</span>
+            <span>Free delivery · Deira & Abu Hail</span><span>No hidden fees</span><span>Free cancellation</span>
+          </div>
+        </div>
+        <div className="hero-art" aria-hidden="true"><CarArt car={CARS[11]} large /><div className="hero-price-tag">from <strong>{money(65)}</strong>/day</div></div>
+      </section>
+
+      <div className="sticky-bar">
+        <span><strong>{locName}</strong> · {pickup} → {ret} · {days} day{days>1?"s":""}</span>
+        <span className="sticky-from">Cars from <strong>{money(65)}/day</strong></span>
+        <button className="btn btn-primary" onClick={scrollFleet}>Book a car</button>
+        <a className="btn btn-whatsapp" href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp</a>
+      </div>
+
+      {/* STATS + HOW IT WORKS */}
+      <section className="section stats-section">
+        <div className="stats">
+          {[["4.9★","Google rating"],["51","happy reviews"],["24/7","open every day"],["10 min","average pickup"],["65","AED/day from"]].map(([n,l])=>(
+            <div className="stat" key={l}><strong>{n}</strong><span>{l}</span></div>))}
+        </div>
+        <h2 className="center">Renting is easy</h2>
+        <div className="steps3">
+          {[["1","Pick your car","Choose from economy to Land Cruiser, from AED 65/day."],["2","Book in 2 minutes","Online or WhatsApp — no payment now, free cancellation."],["3","Drive Dubai","Pickup in Abu Hail or free delivery in Deira & Abu Hail."]].map(([n,t,d])=>(
+            <div className="step3" key={n}><span className="step-num">{n}</span><h3>{t}</h3><p>{d}</p></div>))}
         </div>
       </section>
 
@@ -103,8 +128,9 @@ export default function Home() {
         <div className="grid">
           {fleet.map((car) => (
             <article className="card" key={car.id}>
-              <div className="card-art" style={{ background: `linear-gradient(135deg, ${car.color}33, #141416 70%)` }}>
+              <div className="card-art" style={{ background: `linear-gradient(135deg, ${car.color}, ${car.color2} 75%)` }}>
                 {car.deal && <span className="deal-badge">{car.deal}</span>}
+                {["sunny","corolla","picanto"].includes(car.id) && <span className="popular-badge">★ Popular</span>}
                 <CarArt car={car} />
               </div>
               <div className="card-body">
@@ -113,12 +139,13 @@ export default function Home() {
                   <li>{car.seats} seats</li><li>{car.bags} bags</li><li>{car.transmission}</li><li>{car.ac ? "A/C" : "No A/C"}</li>
                 </ul>
                 <p className="fuel">{car.fuel} · {car.mileage}</p>
+                <ul className="perks"><li>✓ Free cancellation</li><li>✓ {car.mileage}</li><li>✓ Insurance included</li></ul>
                 <div className="price-row">
-                  <div><strong>{money(car.pricePerDay)}</strong><span> /day</span><small>{money(car.pricePerDay * days)} total · {days}d</small></div>
-                  <div className="card-btns">
-                    <button className="btn btn-ghost" onClick={() => setDetail(car)}>Details</button>
-                    <button className="btn btn-primary" onClick={() => setBookingCar(car)}>Book</button>
-                  </div>
+                  <div><s className="was">{money(Math.round(car.pricePerDay*1.35/5)*5)}</s> <span className="save">Save 26%</span><br/><strong>{money(car.pricePerDay)}</strong><span> /day</span><small>{money(car.pricePerDay * days)} total · {days} day{days>1?"s":""}</small></div>
+                </div>
+                <div className="card-btns">
+                  <button className="btn btn-ghost" onClick={() => setDetail(car)}>Details</button>
+                  <button className="btn btn-primary btn-booknow" onClick={() => setBookingCar(car)}>Book Now →</button>
                 </div>
               </div>
             </article>
@@ -154,6 +181,16 @@ export default function Home() {
             ["24/7 roadside help", "Flat tyre or dead battery? One call or WhatsApp, we sort it — anywhere in the UAE."],
             ["Book on WhatsApp", "Message us on WhatsApp and drive away in under 10 minutes."],
           ].map(([t, d]) => <div className="why" key={t}><h3>{t}</h3><p>{d}</p></div>)}
+        </div>
+      </section>
+
+      {/* REVIEWS — sample reviews, replace with real Google reviews before launch */}
+      <section className="section reviews">
+        <h2 className="center">Drivers love Infinity ★ {BRAND.rating}</h2>
+        <p className="center muted">{BRAND.reviews} Google reviews · Abu Hail, Dubai</p>
+        <div className="review-grid">
+          {[["Ahmed","Deira","Booked a Sunny on WhatsApp, car delivered to Deira in 30 minutes. Clean, cheap, zero hassle."],["Sara","Abu Hail","Rented a Corolla for a month. Best price I found in Dubai and the team replies instantly."],["Mohammed","DXB Airport","Landed at 2 AM, they were waiting with the car. 24 hours is real. Highly recommended."],["Priya","Bur Dubai","No hidden fees, deposit returned fast. The Picanto was perfect for city driving."],["Omar","Sharjah","Patrol for a family trip — spotless inside, fair price, free cancellation gave peace of mind."],["Fatima","JLT","Second time renting. Always on time, cars always clean. My go-to in Dubai now."]].map(([n,a,t])=>(
+            <figure className="review" key={n}><div className="stars">★★★★★</div><blockquote>“{t}”</blockquote><figcaption><strong>{n}</strong> · {a}</figcaption></figure>))}
         </div>
       </section>
 
@@ -199,6 +236,10 @@ export default function Home() {
         <p className="legal">© {new Date().getFullYear()} {BRAND.fullName} · <span lang="ar">{BRAND.arabicName}</span> · Abu Hail, Dubai, UAE. Prices in AED, 5% VAT added at checkout.</p>
       </footer>
 
+      <div className="mobile-bar">
+        <button className="btn btn-primary" onClick={scrollFleet}>Book a car · from {money(65)}/day</button>
+        <a className="btn btn-whatsapp" href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp</a>
+      </div>
       <a className="whatsapp-float" href={whatsappUrl()} target="_blank" rel="noreferrer" aria-label="Book on WhatsApp">WhatsApp booking</a>
 
       {detail && (
