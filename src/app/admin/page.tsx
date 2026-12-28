@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BRAND, money } from "@/lib/config";
 import { CATEGORIES, type Car, type Category, type CarBody } from "@/lib/cars";
 import { loadFleet, saveFleet, resetFleet, normalizeFleet, slugify } from "@/lib/fleet";
+import { verifyLogin, changePassword, startSession, hasSession, endSession } from "@/lib/adminAuth";
 import CarPhoto from "@/components/CarPhoto";
 
 const BODIES: CarBody[] = ["hatch", "sedan", "suv", "sport", "van"];
@@ -14,6 +15,13 @@ const blank = (): Car => ({
 });
 
 export default function AdminPage() {
+  // Login gate: "checking" until sessionStorage is read, so admin content
+  // is never rendered (not even briefly) before login.
+  const [auth, setAuth] = useState<"checking" | "out" | "in">("checking");
+  const [loginUser, setLoginUser] = useState("");
+  const [loginPass, setLoginPass] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [cars, setCars] = useState<Car[]>([]);
   const [draft, setDraft] = useState<Car>(blank());
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -21,7 +29,35 @@ export default function AdminPage() {
   const [msg, setMsg] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { setCars(loadFleet()); }, []);
+  useEffect(() => { setAuth(hasSession() ? "in" : "out"); }, []);
+  // Fleet data loads only after login.
+  useEffect(() => { if (auth === "in") setCars(loadFleet()); }, [auth]);
+
+  const login = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (await verifyLogin(loginUser, loginPass)) {
+      startSession(); setAuth("in"); setLoginPass(""); setLoginError("");
+    } else {
+      setLoginError("Wrong username or password.");
+    }
+  };
+
+  const logout = () => {
+    endSession(); setAuth("out"); setCars([]); setDraft(blank());
+    setEditingId(null); setMsg(""); setPw({ current: "", next: "", confirm: "" });
+  };
+
+  const submitPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pw.next.length < 8) { setMsg("⚠️ New password must be at least 8 characters."); return; }
+    if (pw.next !== pw.confirm) { setMsg("⚠️ New passwords don't match."); return; }
+    if (await changePassword(pw.current, pw.next)) {
+      setPw({ current: "", next: "", confirm: "" });
+      setMsg("🔐 Password changed. Use the new password next time you log in on this device.");
+    } else {
+      setMsg("⚠️ Current password is wrong — password not changed.");
+    }
+  };
 
   const persist = (next: Car[], note: string) => {
     setCars(next); saveFleet(next); setMsg(note);
@@ -80,21 +116,49 @@ export default function AdminPage() {
 
   const set = <K extends keyof Car>(k: K, v: Car[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
+  if (auth !== "in") {
+    return (
+      <main className="admin">
+        <header className="nav">
+          <a className="logo-wrap" href="/"><span className="logo">{BRAND.name}<span> RENT A CAR</span></span>
+            <span className="logo-ar" lang="ar" dir="rtl">{BRAND.arabicName}</span></a>
+          <nav><a href="/">← View website</a></nav>
+        </header>
+        <section className="section admin-login-wrap">
+          <form className="admin-login" onSubmit={login}>
+            <h2>🔐 Fleet Manager</h2>
+            <p className="muted">Private — staff login only.</p>
+            <label>Username
+              <input required autoComplete="username" value={loginUser}
+                onChange={(e) => setLoginUser(e.target.value)} placeholder="Username" /></label>
+            <label>Password
+              <input required type="password" autoComplete="current-password" value={loginPass}
+                onChange={(e) => setLoginPass(e.target.value)} placeholder="Password" /></label>
+            {loginError && <p className="admin-login-error" role="alert">{loginError}</p>}
+            <button className="btn btn-primary" type="submit" disabled={auth === "checking"}>
+              {auth === "checking" ? "Checking…" : "Log in"}</button>
+          </form>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="admin">
       <header className="nav">
         <a className="logo-wrap" href="/"><span className="logo">{BRAND.name}<span> RENT A CAR</span></span>
           <span className="logo-ar" lang="ar" dir="rtl">{BRAND.arabicName}</span></a>
-        <nav><a href="/">← View website</a></nav>
+        <nav><a href="/">← View website</a>{" "}
+          <button className="btn btn-ghost" type="button" onClick={logout}>Log out</button></nav>
       </header>
 
       <section className="section admin-wrap">
         <h2>Fleet Manager</h2>
         <p className="admin-note">
-          🔐 <strong>No login yet</strong> — anyone with this link can open this page, so don&apos;t share it publicly.
+          🔐 <strong>Private</strong> — this page needs a staff login and isn&apos;t linked from the public website.
           Changes save in <strong>this browser only</strong> (localStorage) and show on the website on this device;
           they don&apos;t sync to customers&apos; phones yet. Export JSON to back up / move the fleet.
-          A login + database sync is the next step.
+          A database sync is the next step.
         </p>
         <p className="muted">{cars.length} cars · {availableCount} available · {cars.length - availableCount} unavailable
           {cars.length ? ` · from ${money(Math.min(...cars.filter(c => c.available).map(c => c.pricePerDay), ...cars.map(c => c.pricePerDay)))}/day` : ""}</p>
@@ -164,6 +228,23 @@ export default function AdminPage() {
           ))}
           {shown.length === 0 && <p className="empty">No cars match “{query}”.</p>}
         </div>
+
+        <form className="admin-form" onSubmit={submitPassword}>
+          <h3>🔐 Change password</h3>
+          <div className="admin-grid">
+            <label>Current password
+              <input required type="password" autoComplete="current-password" value={pw.current}
+                onChange={(e) => setPw({ ...pw, current: e.target.value })} /></label>
+            <label>New password (8+ characters)
+              <input required type="password" autoComplete="new-password" value={pw.next}
+                onChange={(e) => setPw({ ...pw, next: e.target.value })} /></label>
+            <label>Confirm new password
+              <input required type="password" autoComplete="new-password" value={pw.confirm}
+                onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></label>
+          </div>
+          <button className="btn btn-primary" type="submit">Change password</button>
+          <p className="muted">Saved hashed on this device only — change it on each device you use.</p>
+        </form>
       </section>
     </main>
   );

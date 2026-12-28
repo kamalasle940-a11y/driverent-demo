@@ -314,7 +314,7 @@ export default function Home() {
           <p>★ {BRAND.rating} · {BRAND.reviews} Google reviews</p>
         </div>
         <div><h4>Rent</h4><a href="#fleet">Cars</a><a href="#deals">Deals</a><a href="#locations">Locations</a></div>
-        <div><h4>Help</h4><a href="/admin">Fleet Manager (admin)</a><a href="#faq">FAQ</a><a href={`tel:${BRAND.phone.replace(/\s/g, "")}`}>{BRAND.phone}</a><a href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp booking</a><a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></div>
+        <div><h4>Help</h4><a href="#faq">FAQ</a><a href={`tel:${BRAND.phone.replace(/\s/g, "")}`}>{BRAND.phone}</a><a href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp booking</a><a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></div>
         <div><h4>Visit us</h4><p>{BRAND.address}</p><p>{BRAND.hours}</p></div>
         <p className="legal">© {new Date().getFullYear()} {BRAND.fullName} · <span lang="ar">{BRAND.arabicName}</span> · Abu Hail, Dubai, UAE. Prices in AED, 5% VAT added at checkout.</p>
       </footer>
