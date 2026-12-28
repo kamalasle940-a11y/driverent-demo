@@ -245,3 +245,42 @@ body{background:radial-gradient(1100px 500px at 90% -5%,rgba(255,77,0,.18),trans
 .admin-thumb{overflow:hidden}
 .admin-thumb .car-photo{min-height:64px;aspect-ratio:16/10}
 .admin-wide{grid-column:1/-1}
+
+/* ── Sixt-inspired layout (original Infinity branding/copy) ── */
+.nav{background:#000;border-bottom:4px solid var(--orange);padding-top:16px;padding-bottom:16px}
+.logo{font-size:32px}
+.hero{background:radial-gradient(1000px 520px at 88% 0%,rgba(255,95,0,.5),transparent 62%),linear-gradient(160deg,#161616,#000 75%)}
+.hero h1{font-size:clamp(52px,8vw,96px);line-height:.95;text-transform:uppercase;background:none;color:#fff;-webkit-text-fill-color:#fff}
+.h1-orange{color:var(--orange);-webkit-text-fill-color:var(--orange)}
+.widget-tabs{display:flex;gap:8px;margin-top:34px;flex-wrap:wrap}
+.wtab{background:#1c1c1f;color:#fff;border:1.5px solid #333;border-bottom:0;border-radius:14px 14px 0 0;padding:13px 22px;font-weight:900;text-transform:uppercase;letter-spacing:.4px;font-size:14px;transition:.15s}
+.wtab:hover{border-color:var(--orange)}
+.wtab.on{background:var(--orange);border-color:var(--orange);color:#fff;box-shadow:0 -8px 24px rgba(255,95,0,.4)}
+.search{margin-top:0;border-radius:0 20px 20px 20px;border-top:5px solid var(--orange);grid-template-columns:1.4fr 1fr .65fr 1fr .65fr 1.4fr auto}
+.btn-search{background:var(--orange);text-transform:uppercase;letter-spacing:.5px}
+.eyebrow{color:var(--orange2);font-weight:900;text-transform:uppercase;letter-spacing:2.5px;font-size:13px;margin-bottom:6px}
+.classes-section{padding-bottom:8px}
+.class-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:16px;margin-top:24px}
+.class-card{background:linear-gradient(170deg,#1e1e24,#111);border:1.5px solid var(--line);border-radius:20px;padding:12px;text-align:left;color:var(--text);display:flex;flex-direction:column;gap:3px;transition:.2s}
+.class-card:hover{transform:translateY(-6px);border-color:var(--orange);box-shadow:0 24px 48px rgba(0,0,0,.5)}
+.class-card.on{border-color:var(--orange);box-shadow:0 0 0 2px rgba(255,95,0,.5)}
+.class-art{display:block;border-radius:14px;overflow:hidden;margin-bottom:10px}
+.class-art .car-photo{min-height:92px;aspect-ratio:16/10}
+.class-card strong{font-size:19px;text-transform:uppercase;letter-spacing:.4px}
+.class-card small{color:var(--muted)}
+.class-price{color:#ffb35c;font-weight:900;font-size:18px}
+.class-price small{color:var(--muted);font-weight:700}
+.deal-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.deal{position:relative;overflow:hidden;border-left:6px solid var(--orange)}
+.deal h3{font-size:22px;text-transform:uppercase}
+.benefits{display:grid;grid-template-columns:1fr 1.2fr;gap:36px;align-items:start;background:linear-gradient(150deg,rgba(255,95,0,.16),transparent 55%);border:1px solid rgba(255,149,0,.35);border-radius:28px;margin-top:24px;margin-bottom:24px}
+.benefits h2{font-size:clamp(34px,4.5vw,52px);text-transform:uppercase;line-height:1.02}
+.benefits-btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.benefits-list{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.benefit{display:flex;gap:12px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:16px;padding:16px}
+.benefit p{color:var(--muted);font-size:14px;margin-top:3px}
+.benefit-check{flex-shrink:0;width:30px;height:30px;border-radius:50%;background:var(--orange);display:grid;place-items:center;font-weight:900}
+.footer{background:#000}
+@media(max-width:1100px){.search{grid-template-columns:1fr 1fr 1fr}}
+@media(max-width:900px){.benefits{grid-template-columns:1fr}.search{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.benefits-list{grid-template-columns:1fr}.wtab{padding:11px 14px;font-size:12px}.class-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}

@@ -29,6 +29,7 @@ export default function Home() {
   const [bookingCar, setBookingCar] = useState<Car | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [showBookings, setShowBookings] = useState(false);
+  const [tab, setTab] = useState<"cars" | "monthly" | "airport">("cars");
   const days = daysBetween(pickup, ret);
   const locName = BRAND.locations.find((l) => l.id === location)?.name ?? "";
 
@@ -86,8 +87,15 @@ export default function Home() {
       <section className="hero" id="top">
         <div className="hero-inner">
           <p className="hero-kicker">Abu Hail, Dubai · Open 24 hours · ★ {BRAND.rating} ({BRAND.reviews} reviews)</p>
-          <h1>{BRAND.tagline}</h1>
-          <p className="hero-sub">Economy cars from {money(fromPrice)}/day in the heart of Dubai. Free cancellation up to 24h before pickup. Prices in {BRAND.currency} ({BRAND.currencySymbol}), no surprises at the counter.</p>
+          <h1>RENT A CAR.<br /><span className="h1-orange">OWN DUBAI.</span></h1>
+          <p className="hero-sub">2022+ models from {money(fromPrice)}/day — economy to Range Rover VIP. Free cancellation up to 24h before pickup, no surprises at the counter.</p>
+          <div className="widget-tabs" role="tablist" aria-label="Rental type">
+            {([["cars", "🚗 Cars"], ["monthly", "📅 Monthly rental"], ["airport", "✈️ Airport delivery"]] as const).map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "wtab on" : "wtab"}
+                onClick={() => { setTab(id); if (id === "airport") setLocation("dxb"); if (id === "monthly") { setPickup(today(1)); setRet(today(31)); } }}>
+                {label}</button>
+            ))}
+          </div>
           <form className="search" onSubmit={(e) => { e.preventDefault(); scrollFleet(); }}>
             <label>Pickup location
               <select value={location} onChange={(e) => setLocation(e.target.value)}>
@@ -98,9 +106,14 @@ export default function Home() {
             <label>Time<input type="time" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)} /></label>
             <label>Return date<input type="date" value={ret} min={pickup} onChange={(e) => setRet(e.target.value)} /></label>
             <label>Time<input type="time" value={returnTime} onChange={(e) => setReturnTime(e.target.value)} /></label>
-            <button className="btn btn-primary btn-search" type="submit">Search cars</button>
+            <label>Return location
+              <select value={location} onChange={(e) => setLocation(e.target.value)}>
+                {BRAND.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              </select>
+            </label>
+            <button className="btn btn-primary btn-search" type="submit">Show cars →</button>
           </form>
-          <p className="hero-note">{days} day{days > 1 ? "s" : ""} · {locName} · free cancellation</p>
+          <p className="hero-note">{tab === "monthly" ? "Monthly deal applied at booking · " : tab === "airport" ? "We meet you at DXB arrivals, 24h · " : ""}{days} day{days > 1 ? "s" : ""} · {locName} · free cancellation · no payment now</p>
           <div className="trust-badges">
             <span>★ {BRAND.rating} · {BRAND.reviews} Google reviews</span><span>Open 24 hours</span>
             <span>Free delivery · Deira & Abu Hail</span><span>No hidden fees</span><span>Free cancellation</span>
@@ -115,6 +128,28 @@ export default function Home() {
         <button className="btn btn-primary" onClick={scrollFleet}>Book a car</button>
         <a className="btn btn-whatsapp" href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp</a>
       </div>
+
+      {/* VEHICLE CLASSES */}
+      <section className="section classes-section">
+        <div className="section-head"><div><p className="eyebrow">Vehicle classes</p><h2>Pick your class</h2></div>
+          <p className="muted">Every car 2022 or newer · tap a class to filter the fleet</p></div>
+        <div className="class-row">
+          {CATEGORIES.map((c) => {
+            const inClass = cars.filter((x) => x.category === c);
+            if (!inClass.length) return null;
+            const cheapest = inClass.reduce((a, b) => (a.pricePerDay <= b.pricePerDay ? a : b));
+            return (
+              <button key={c} className={cat === c ? "class-card on" : "class-card"}
+                onClick={() => { setCat(cat === c ? "All" : c); scrollFleet(); }}>
+                <span className="class-art"><CarPhoto car={cheapest} /></span>
+                <strong>{c}</strong>
+                <small>{cheapest.name} · 2022+</small>
+                <span className="class-price">from {money(cheapest.pricePerDay)}<small>/day</small></span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* STATS + HOW IT WORKS */}
       <section className="section stats-section">
@@ -163,7 +198,7 @@ export default function Home() {
                 <CarPhoto car={car} />
               </div>
               <div className="card-body">
-                <div className="card-top"><h3>{car.name}</h3><span className="cat">{car.category}</span></div>
+                <div className="card-top"><h3>{car.name}</h3><span className="cat">{car.year} · {car.category}</span></div>
                 <ul className="specs">
                   <li>{car.seats} seats</li><li>{car.bags} bags</li><li>{car.transmission}</li><li>{car.ac ? "A/C" : "No A/C"}</li>
                 </ul>
@@ -187,7 +222,7 @@ export default function Home() {
 
       {/* DEALS */}
       <section className="section deals" id="deals">
-        <h2>Deals right now</h2>
+        <p className="eyebrow">Offers</p><h2>Deals right now</h2>
         <div className="deal-grid">
           {[
             ["Monthly rental", "Rent by the month and save big on economy cars — ask us on WhatsApp.", "MONTHLY"],
@@ -212,6 +247,23 @@ export default function Home() {
             ["24/7 roadside help", "Flat tyre or dead battery? One call or WhatsApp, we sort it — anywhere in the UAE."],
             ["Book on WhatsApp", "Message us on WhatsApp and drive away in under 10 minutes."],
           ].map(([t, d]) => <div className="why" key={t}><h3>{t}</h3><p>{d}</p></div>)}
+        </div>
+      </section>
+
+      {/* BENEFITS */}
+      <section className="section benefits">
+        <div className="benefits-copy">
+          <p className="eyebrow">Infinity benefits</p>
+          <h2>Book in 2 minutes.<br />Drive in 10.</h2>
+          <p className="muted">No app download, no account, no payment now. Reserve online or on WhatsApp and pay at pickup — card or cash.</p>
+          <div className="benefits-btns">
+            <button className="btn btn-primary" onClick={scrollFleet}>Book a car</button>
+            <a className="btn btn-whatsapp" href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp booking</a>
+          </div>
+        </div>
+        <div className="benefits-list">
+          {[["2022+ fleet","Every model 2022 or newer, cleaned & checked before pickup."],["Free cancellation","Cancel free up to 24h before pickup, full refund."],["Open 24/7","Abu Hail office + DXB airport delivery, day and night."],["No hidden fees","5% VAT shown upfront. The price you book is the price you pay."],["Free delivery","Deira & Abu Hail free on 3+ day rentals."],["Monthly deals","Long-term prices that beat daily rates — ask on WhatsApp."]].map(([t,d])=>(
+            <div className="benefit" key={t}><span className="benefit-check">✓</span><div><strong>{t}</strong><p>{d}</p></div></div>))}
         </div>
       </section>
 
@@ -278,7 +330,7 @@ export default function Home() {
           <div className="card-art big" style={{ background: `linear-gradient(135deg, ${detail.color}33, #141416 70%)` }}>
             {detail.deal && <span className="deal-badge">{detail.deal}</span>}<CarPhoto car={detail} large />
           </div>
-          <h2>{detail.name} <span className="cat">{detail.category}</span>{" "}
+          <h2>{detail.name} <span className="cat">{detail.year} · {detail.category}</span>{" "}
             <span className={detail.available ? "avail-badge on" : "avail-badge off"}>
               {detail.available ? "● Available" : "● Unavailable"}</span></h2>
           <ul className="specs"><li>{detail.seats} seats</li><li>{detail.bags} bags</li><li>{detail.transmission}</li><li>{detail.fuel}</li><li>{detail.mileage}</li></ul>

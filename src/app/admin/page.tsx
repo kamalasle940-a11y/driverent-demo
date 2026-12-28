@@ -10,7 +10,7 @@ const blank = (): Car => ({
   id: "", name: "", category: "Economy", pricePerDay: 50, seats: 5, bags: 2,
   transmission: "Automatic", fuel: "Petrol", ac: true, body: "sedan",
   color: "#ffb300", color2: "#ff5f00", features: [], mileage: "250 km/day included",
-  available: true,
+  available: true, year: "2022+",
 });
 
 export default function AdminPage() {
@@ -103,6 +103,7 @@ export default function AdminPage() {
         <form className="admin-form" onSubmit={submit}>
           <h3>{editingId ? `Edit car` : "Add a car"}</h3>
           <div className="admin-grid">
+            <label>Model year<input value={draft.year} onChange={(e) => set("year", e.target.value)} placeholder="2022+" /></label>
             <label>Car name<input required value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Nissan Sunny" /></label>
             <label>Price (AED/day)<input required type="number" min={1} step={5} value={draft.pricePerDay}
               onChange={(e) => set("pricePerDay", Number(e.target.value))} /></label>
@@ -147,7 +148,7 @@ export default function AdminPage() {
                 <CarPhoto car={car} />
               </div>
               <div className="admin-row-main">
-                <strong>{car.name}</strong> <span className="cat">{car.category}</span>{" "}
+                <strong>{car.name}</strong> <span className="cat">{car.year} · {car.category}</span>{" "}
                 <span className={car.available ? "avail-badge on" : "avail-badge off"}>
                   {car.available ? "● Available" : "● Unavailable"}</span>
                 <small>{car.seats} seats · {car.bags} bags · {car.transmission}</small>

@@ -45,6 +45,7 @@ export function normalizeCar(raw: unknown): Car | null {
       : [],
     mileage: str(r.mileage, "250 km/day included"),
     available: r.available !== false,
+    year: str(r.year, "2022+").slice(0, 12),
     photo: typeof r.photo === "string" && /^https:\/\/[^\s]+$/i.test(r.photo.trim())
       ? r.photo.trim().slice(0, 500) : undefined,
   };
@@ -71,7 +72,16 @@ export function normalizeFleet(raw: unknown): Car[] | null {
 export function loadFleet(): Car[] {
   try {
     const saved = localStorage.getItem(FLEET_KEY);
-    if (saved) return normalizeFleet(JSON.parse(saved)) ?? CARS;
+    if (saved) {
+      const fleet = normalizeFleet(JSON.parse(saved));
+      if (fleet) {
+        // Refresh photo/year from the built-in fleet so 2022+ exact-model
+        // photos replace any older saved ones; admin price/availability stay.
+        const fresh = new Map(CARS.map((c) => [c.id, c]));
+        return fleet.map((c) => { const f = fresh.get(c.id);
+          return f ? { ...c, photo: f.photo, year: f.year } : c; });
+      }
+    }
   } catch { /* fall through to real fleet */ }
   return CARS;
 }
