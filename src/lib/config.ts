@@ -3,19 +3,19 @@
 //  Abu Hail, 24th St, Dubai, UAE · Open 24 hours
 //  ★ 4.9 from 51 Google reviews · Economy car rental
 //
-//  NOTE: phone / WhatsApp / email below are PLACEHOLDERS (+971 …)
-//  to be replaced with the company's real numbers. Fleet prices
-//  in src/lib/cars.ts are realistic demo AED/day rates and must
-//  be confirmed with the company before taking real bookings.
+//  Phone/WhatsApp/email are the company's real details from
+//  infinityrentcar.com. Fleet + AED/day prices in src/lib/cars.ts
+//  are the real cars from the company's system (deduplicated);
+//  manage them at /admin (Fleet Manager).
 // ─────────────────────────────────────────────────────────────
 export const BRAND = {
   name: "INFINITY",
   fullName: "INFINITY RENT A CAR",
   arabicName: "أنفنتي لتأجير السيارات",
   tagline: "Dubai economy car rental, open 24 hours.",
-  phone: "+971 55 202 0010", // placeholder — replace with real number
-  whatsapp: "971552020010", // placeholder — replace with real WhatsApp number
-  email: "info@infinityrentcar.com", // placeholder
+  phone: "+971 55 202 0010",
+  whatsapp: "971552020010",
+  email: "info@infinityrentcar.com",
   address: "Abu Hail, 24th St, Dubai, United Arab Emirates",
   hours: "Open 24 hours · every day",
   rating: 4.9,

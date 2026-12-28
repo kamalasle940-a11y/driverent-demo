@@ -197,3 +197,41 @@ body{background:radial-gradient(1100px 500px at 90% -5%,rgba(255,77,0,.18),trans
   body{padding-bottom:86px}
 }
 @media(prefers-reduced-motion:reduce){.hero-art{animation:none}*{transition:none!important}}
+
+/* ── Fleet search / availability / admin Fleet Manager ── */
+.fleet-tools{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.fleet-search{flex:1;min-width:240px;padding:14px 18px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:600}
+.fleet-search:focus{outline:2px solid #ff9500;border-color:transparent}
+.only-available{display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer}
+.only-available input{width:20px;height:20px;accent-color:#ff5f00}
+.avail-badge{display:inline-block;font-size:12px;font-weight:900;padding:5px 11px;border-radius:999px;text-transform:uppercase;letter-spacing:.02em}
+.avail-badge.on{background:rgba(37,211,102,.18);color:#4be38a;border:1px solid rgba(37,211,102,.55)}
+.avail-badge.off{background:rgba(225,6,0,.16);color:#ff7a72;border:1px solid rgba(225,6,0,.55)}
+.card-avail{position:absolute;left:12px;bottom:12px;z-index:2;background:rgba(10,10,12,.78);backdrop-filter:blur(4px)}
+.card.unavailable{opacity:.72}
+.card.unavailable .card-art{filter:grayscale(.75)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;filter:grayscale(.4)}
+.admin-wrap{max-width:1080px}
+.admin-note{background:rgba(255,149,0,.12);border:1px solid rgba(255,149,0,.55);border-radius:16px;padding:16px 18px;line-height:1.6}
+.admin-msg{background:rgba(37,211,102,.14);border:1px solid rgba(37,211,102,.5);border-radius:12px;padding:12px 16px;font-weight:700}
+.admin-form{background:linear-gradient(165deg,#1f1f26,#131316);border:1px solid var(--line);border-radius:20px;padding:24px;margin:24px 0}
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:16px 0}
+.admin-grid label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.admin-grid input,.admin-grid select{padding:12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-weight:600;background:var(--panel);color:var(--text);width:100%}
+.admin-grid input[type=color]{height:46px;padding:4px}
+.admin-check{flex-direction:row!important;align-items:center;gap:10px!important}
+.admin-check input{width:22px;height:22px;accent-color:#25d366}
+.admin-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0}
+.admin-search{flex:1;min-width:200px;padding:13px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:600}
+.admin-list{display:flex;flex-direction:column;gap:12px}
+.admin-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:linear-gradient(165deg,#1f1f26,#131316);border:1px solid var(--line);border-radius:18px;padding:14px 18px}
+.admin-row.off{opacity:.65}
+.admin-thumb{width:150px;border-radius:14px;padding:8px 6px 0;overflow:hidden;flex-shrink:0}
+.admin-thumb .car-art{width:100%;height:auto;display:block}
+.admin-row-main{flex:1;min-width:190px;display:flex;flex-direction:column;gap:5px}
+.admin-row-main small{color:var(--muted)}
+.admin-price{font-size:24px;color:#ffb35c}
+.admin-price small{font-size:13px;color:var(--muted)}
+.admin-switch{display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer}
+.admin-switch input{width:24px;height:24px;accent-color:#25d366}
+@media(max-width:640px){.admin-thumb{width:110px}.admin-row{gap:10px}}
