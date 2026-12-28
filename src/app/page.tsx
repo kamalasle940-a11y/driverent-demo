@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BRAND, money, whatsappUrl } from "@/lib/config";
 import { CARS, CATEGORIES, EXTRAS, type Car, type Category } from "@/lib/cars";
 import { loadFleet, FLEET_KEY } from "@/lib/fleet";
-import CarArt from "@/components/CarArt";
+import CarPhoto from "@/components/CarPhoto";
 
 const CATS: ("All" | Category)[] = ["All", ...CATEGORIES];
 const today = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
@@ -106,7 +106,7 @@ export default function Home() {
             <span>Free delivery · Deira & Abu Hail</span><span>No hidden fees</span><span>Free cancellation</span>
           </div>
         </div>
-        <div className="hero-art" aria-hidden="true"><CarArt car={heroCar} large /><div className="hero-price-tag">from <strong>{money(fromPrice)}</strong>/day</div></div>
+        <div className="hero-art" aria-hidden="true"><CarPhoto car={heroCar} large /><div className="hero-price-tag">from <strong>{money(fromPrice)}</strong>/day</div></div>
       </section>
 
       <div className="sticky-bar">
@@ -160,7 +160,7 @@ export default function Home() {
                 {["nissan-sunny","hyundai-elantra","kia-picanto"].includes(car.id) && <span className="popular-badge">★ Popular</span>}
                 <span className={car.available ? "avail-badge on card-avail" : "avail-badge off card-avail"}>
                   {car.available ? "● Available" : "● Unavailable"}</span>
-                <CarArt car={car} />
+                <CarPhoto car={car} />
               </div>
               <div className="card-body">
                 <div className="card-top"><h3>{car.name}</h3><span className="cat">{car.category}</span></div>
@@ -276,7 +276,7 @@ export default function Home() {
       {detail && (
         <Modal onClose={() => setDetail(null)}>
           <div className="card-art big" style={{ background: `linear-gradient(135deg, ${detail.color}33, #141416 70%)` }}>
-            {detail.deal && <span className="deal-badge">{detail.deal}</span>}<CarArt car={detail} large />
+            {detail.deal && <span className="deal-badge">{detail.deal}</span>}<CarPhoto car={detail} large />
           </div>
           <h2>{detail.name} <span className="cat">{detail.category}</span>{" "}
             <span className={detail.available ? "avail-badge on" : "avail-badge off"}>
@@ -425,7 +425,7 @@ function BookingFlow(props: {
 
       {step === 4 && (
         <div className="summary">
-          <div className="card-art" style={{ background: `linear-gradient(135deg, ${car.color}33, #141416 70%)` }}><CarArt car={car} /></div>
+          <div className="card-art" style={{ background: `linear-gradient(135deg, ${car.color}33, #141416 70%)` }}><CarPhoto car={car} /></div>
           <p><strong>{car.name}</strong> · {locName}<br />{props.pickup} {props.pickupTime} → {props.ret} {props.returnTime} · Driver: {name}</p>
           <table>
             <tbody>

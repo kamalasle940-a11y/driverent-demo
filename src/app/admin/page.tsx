@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BRAND, money } from "@/lib/config";
 import { CATEGORIES, type Car, type Category, type CarBody } from "@/lib/cars";
 import { loadFleet, saveFleet, resetFleet, normalizeFleet, slugify } from "@/lib/fleet";
-import CarArt from "@/components/CarArt";
+import CarPhoto from "@/components/CarPhoto";
 
 const BODIES: CarBody[] = ["hatch", "sedan", "suv", "sport", "van"];
 const blank = (): Car => ({
@@ -118,6 +118,9 @@ export default function AdminPage() {
             <label>Bags<input type="number" min={0} max={10} value={draft.bags} onChange={(e) => set("bags", Number(e.target.value))} /></label>
             <label>Badge (optional)<input value={draft.deal ?? ""} onChange={(e) => set("deal", e.target.value || undefined)} placeholder="e.g. Best seller" /></label>
             <label>Colour<input type="color" value={draft.color} onChange={(e) => set("color", e.target.value)} /></label>
+            <label className="admin-wide">Photo URL (optional — free stock photo, blank = artwork)
+              <input type="url" value={draft.photo ?? ""} onChange={(e) => set("photo", e.target.value.trim() || undefined)}
+                placeholder="https://images.unsplash.com/photo-…" /></label>
             <label className="admin-check"><input type="checkbox" checked={draft.available}
               onChange={(e) => set("available", e.target.checked)} /> Available for booking</label>
           </div>
@@ -141,7 +144,7 @@ export default function AdminPage() {
           {shown.map((car) => (
             <div className={car.available ? "admin-row" : "admin-row off"} key={car.id}>
               <div className="admin-thumb" style={{ background: `linear-gradient(135deg, ${car.color}, ${car.color2})` }}>
-                <CarArt car={car} />
+                <CarPhoto car={car} />
               </div>
               <div className="admin-row-main">
                 <strong>{car.name}</strong> <span className="cat">{car.category}</span>{" "}

@@ -45,6 +45,8 @@ export function normalizeCar(raw: unknown): Car | null {
       : [],
     mileage: str(r.mileage, "250 km/day included"),
     available: r.available !== false,
+    photo: typeof r.photo === "string" && /^https:\/\/[^\s]+$/i.test(r.photo.trim())
+      ? r.photo.trim().slice(0, 500) : undefined,
   };
 }
 
