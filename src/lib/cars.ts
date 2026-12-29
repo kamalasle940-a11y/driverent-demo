@@ -37,10 +37,12 @@ export const CARS: Car[] = [
   { id:"nissan-patrol-platinum", photo:"https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/2022_Nissan_Patrol_Royale_5.6_LE_V8_in_Black_Obsidian%2C_06-12-2024.jpg/960px-2022_Nissan_Patrol_Royale_5.6_LE_V8_in_Black_Obsidian%2C_06-12-2024.jpg", name:"Nissan Patrol Platinum", category:"VIP", pricePerDay:800, seats:8, bags:5, transmission:"Automatic", fuel:"Petrol V8 · 4WD", ac:true, body:"suv", color:"#1e88e5", color2:"#0d1b4c", deal:"VIP · Platinum", mileage:M, available:true, year:"2022+", features:["8 seats","Leather interior","360° camera","Premium audio"] },
   { id:"range-rover-vip", photo:"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/2022_Land_Rover_Range_Rover_SE_P440e_AWD_Automatic_3.0_Front.jpg/960px-2022_Land_Rover_Range_Rover_SE_P440e_AWD_Automatic_3.0_Front.jpg", name:"Range Rover VIP", category:"VIP", pricePerDay:1000, seats:5, bags:4, transmission:"Automatic", fuel:"Petrol · 4WD", ac:true, body:"suv", color:"#212121", color2:"#000000", deal:"VIP", mileage:M, available:true, year:"2022+", features:["VIP interior","Air suspension","Premium audio","Panoramic roof"] },
 ];
+// Mirror of the booking-flow protection/add-ons in src/app/page.tsx (keep in sync).
 export const EXTRAS = [
-  { id:"insurance", name:"Full protection insurance", desc:"Zero excess — damage, theft & roadside covered", price:61, per:"day" },
-  { id:"gps", name:"GPS navigation", desc:"Sat-nav with UAE maps (or use CarPlay free)", price:20, per:"day" },
-  { id:"child", name:"Child seat", desc:"Infant, toddler or booster — fitted before pickup", price:25, per:"day" },
+  { id:"protection-smart", name:"Smart protection", desc:"AED 0 deductible, tyre & glass cover included (most popular)", price:45, per:"day" },
   { id:"driver", name:"Additional driver", desc:"Share the driving, fully insured", price:15, per:"day" },
-  { id:"fuel", name:"Prepaid fuel tank", desc:"Return it empty, skip the petrol station", price:150, per:"trip" },
+  { id:"fuel", name:"Prepaid fuel", desc:"Return it empty, skip the petrol station", price:150, per:"trip" },
+  { id:"tire-glass", name:"Tyre & glass cover", desc:"Punctures, cracked windscreen and mirrors covered", price:20, per:"day" },
+  { id:"child", name:"Child seat", desc:"Infant, toddler or booster — fitted before pickup", price:25, per:"day" },
+  { id:"delivery", name:"Delivery to you", desc:"Anywhere in the UAE — AED 1/km, minimum AED 50, charges may apply", price:50, per:"trip" },
 ] as const;

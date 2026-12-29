@@ -276,6 +276,7 @@ export default function AdminPage() {
                       {b.flexible ? <><br />Stay flexible: yes (+AED 20/day)</> : null}
                       {b.mileage ? <><br />Mileage: {b.mileage}</> : null}
                       {b.extraKmPrice != null ? <><br />Extra km: AED {b.extraKmPrice.toFixed(2)}/km at return ({b.days * 250} km included)</> : null}
+                      {b.delivery ? <><br />Delivery: {b.delivery.km} km × AED {b.delivery.perKm}/km (min AED {b.delivery.minimum}) = {money(b.delivery.price)}</> : null}
                       {b.extras.length ? <><br />Extras: {b.extras.map((e) => e.name).join(", ")}</> : <><br />No extras</>}
                       {b.payMethod ? <><br />{b.payMethod}</> : null}
                       <br />Subtotal {money(b.subtotal)} + VAT {money(b.vat)}</p>

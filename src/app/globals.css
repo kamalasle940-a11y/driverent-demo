@@ -387,6 +387,7 @@ body{background:radial-gradient(1100px 500px at 90% -5%,rgba(255,77,0,.18),trans
 .overview td:last-child{text-align:right;color:var(--text);font-weight:700}
 .overview tr.total td{font-size:20px;color:#ffb35c;border-bottom:0}
 .protection-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.protection-grid .protection-card:last-child{grid-column:1/-1}
 .protection-card{position:relative;background:linear-gradient(170deg,#1e1e24,#111);border:1.5px solid var(--line);border-radius:20px;padding:22px;text-align:left;color:var(--text);display:flex;flex-direction:column;gap:7px;cursor:pointer;transition:.15s}
 .protection-card:hover{transform:translateY(-3px);border-color:rgba(255,149,0,.7)}
 .protection-card.on{border-color:var(--orange);box-shadow:0 0 0 2px rgba(255,95,0,.45)}
@@ -415,3 +416,9 @@ body{background:radial-gradient(1100px 500px at 90% -5%,rgba(255,77,0,.18),trans
   .option-grid,.protection-grid{grid-template-columns:1fr}
   .flow-head h2{flex-basis:100%;order:-1}
 }
+
+.delivery-km{display:grid;gap:6px;margin-top:10px;max-width:340px}
+.delivery-km label{display:grid;gap:6px;font-weight:700;font-size:14px}
+.delivery-km input{width:100%!important;height:auto!important;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-weight:700;background:#0f0f12;color:var(--text)}
+.delivery-km input:focus{outline:2px solid var(--orange);border-color:transparent}
+.btn-continue:disabled{opacity:.45;cursor:not-allowed}

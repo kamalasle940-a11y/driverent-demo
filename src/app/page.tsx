@@ -15,29 +15,28 @@ type View = "home" | "results" | "protection" | "addons" | "review" | "confirmed
 type Filter = "recommended" | "hot" | "premium" | "automatic";
 
 const PROTECTION = [
-  { id: "none", name: "No protection", price: 0, deductible: 3000, tag: "",
-    features: ["Basic third-party insurance included", "You pay up to the full deductible for damage", "No cover for tyres, glass or theft excess"] },
-  { id: "basic", name: "Basic protection", price: 25, deductible: 1500, tag: "",
-    features: ["Damage & theft cover", "Deductible reduced to AED 1,500", "24/7 roadside assistance"] },
-  { id: "smart", name: "Smart protection", price: 45, deductible: 500, tag: "Most popular",
-    features: ["Damage & theft cover", "Deductible reduced to AED 500", "Tyres & glass cover", "24/7 roadside assistance"] },
-  { id: "all", name: "All-inclusive protection", price: 61, deductible: 0, tag: "Zero worries",
-    features: ["Everything in Smart", "AED 0 deductible — walk away", "Interior & underbody cover", "Priority replacement car"] },
+  { id: "none", name: "No protection", price: 0, deductible: 2000, tag: "",
+    features: ["Basic third-party insurance included", "You pay up to the AED 2,000 deductible for damage", "No cover for tyres, glass or theft excess"] },
+  { id: "basic", name: "Basic protection", price: 25, deductible: 500, tag: "",
+    features: ["Damage & theft cover", "Deductible reduced to AED 500", "24/7 roadside assistance"] },
+  { id: "smart", name: "Smart protection", price: 45, deductible: 0, tag: "Most popular",
+    features: ["Damage & theft cover", "AED 0 deductible — walk away", "Tyre & glass cover included", "24/7 roadside assistance"] },
 ] as const;
 
 const ADDONS = [
   { id: "driver", name: "Additional driver", desc: "Share the driving, fully insured. Licence shown at pickup.", price: 15, per: "day" },
   { id: "fuel", name: "Prepaid fuel", desc: "Full tank now, return it empty — skip the petrol station.", price: 150, per: "trip" },
-  { id: "roadside", name: "Roadside assistance plus", desc: "Priority help anywhere in the UAE, 24/7.", price: 15, per: "day" },
   { id: "tire-glass", name: "Tyre & glass cover", desc: "Punctures, cracked windscreen and mirrors covered.", price: 20, per: "day" },
   { id: "child", name: "Child seat", desc: "Infant, toddler or booster — fitted before pickup.", price: 25, per: "day" },
-  { id: "gps", name: "GPS navigation", desc: "Sat-nav with UAE maps (Apple CarPlay is free where fitted).", price: 20, per: "day" },
-  { id: "delivery", name: "Delivery to you", desc: "We bring the car to your hotel or home in Dubai.", price: 50, per: "trip" },
+  { id: "delivery", name: "Delivery to you", desc: "We bring the car to your hotel or home anywhere in the UAE. AED 1 per km, minimum AED 50 — charges may apply.", price: 50, per: "trip" },
 ] as const;
 
 const EXTRA_KM_PRICE = 0.5; // AED per extra km beyond 250 km/day, charged at return
 const MILEAGE_LABEL = "250 km/day included · extra km AED 0.50/km";
 const FLEXIBLE_PRICE = 20; // AED/day flat, Stay flexible cancellation
+const DELIVERY_PER_KM = 1; // AED per km for delivery anywhere in the UAE
+const DELIVERY_MIN = 50; // AED minimum delivery charge
+const deliveryFee = (km: number) => Math.max(DELIVERY_MIN, round2(km * DELIVERY_PER_KM));
 const badgeFor = (car: Car): string | null =>
   ["nissan-sunny", "hyundai-elantra", "kia-picanto"].includes(car.id) ? "TOP PICK"
   : car.category === "VIP" || car.category === "Luxury" ? "HIGHLY RATED" : null;
@@ -58,6 +57,7 @@ export default function Home() {
   const [flexible, setFlexible] = useState(false);
   const [protectionId, setProtectionId] = useState<string>("smart");
   const [addonIds, setAddonIds] = useState<string[]>([]);
+  const [deliveryKm, setDeliveryKm] = useState<string>("");
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [showBookings, setShowBookings] = useState(false);
   const [confirmed, setConfirmed] = useState<Booking | null>(null);
@@ -68,6 +68,12 @@ export default function Home() {
   const retLocName = diffReturn ? (BRAND.locations.find((l) => l.id === returnLocation)?.name ?? locName) : locName;
   const protection = PROTECTION.find((p) => p.id === protectionId) ?? PROTECTION[0];
   const chosenAddons = ADDONS.filter((a) => addonIds.includes(a.id));
+  const deliveryOn = addonIds.includes("delivery");
+  const deliveryKmNum = Number(deliveryKm);
+  const deliveryKmValid = Number.isFinite(deliveryKmNum) && deliveryKmNum > 0;
+  const deliveryPrice = deliveryFee(deliveryKmValid ? deliveryKmNum : 0);
+  const addonAmount = (a: (typeof ADDONS)[number]) =>
+    a.id === "delivery" ? deliveryPrice : a.per === "day" ? a.price * days : a.price;
 
   useEffect(() => {
     setBookings(loadBookings());
@@ -100,7 +106,7 @@ export default function Home() {
   const carTotal = selected ? selected.pricePerDay * days : 0;
   const flexTotal = selected && flexible ? FLEXIBLE_PRICE * days : 0;
   const protectionTotal = protection.price * days;
-  const addonsTotal = chosenAddons.reduce((s, a) => s + (a.per === "day" ? a.price * days : a.price), 0);
+  const addonsTotal = chosenAddons.reduce((s, a) => s + addonAmount(a), 0);
   const subtotal = carTotal + flexTotal + protectionTotal + addonsTotal;
   const vat = subtotal * BRAND.vatRate;
   const total = subtotal + vat;
@@ -130,8 +136,10 @@ export default function Home() {
         {flexible && <tr><td>Stay flexible × {days}d</td><td>{money(flexTotal)}</td></tr>}
         <tr><td>{protection.name}{protection.price ? ` × ${days}d` : ""}</td><td>{protection.price ? money(protectionTotal) : "Included"}</td></tr>
         {chosenAddons.map((a) => (
-          <tr key={a.id}><td>{a.name}{a.per === "day" ? ` × ${days}d` : ""}</td>
-            <td>{money(a.per === "day" ? a.price * days : a.price)}</td></tr>))}
+          <tr key={a.id}><td>{a.id === "delivery"
+            ? <>Delivery to you<br /><small>{deliveryKmValid ? `${deliveryKmNum} km × AED ${DELIVERY_PER_KM}/km` : "Enter distance in add-ons"} · minimum AED {DELIVERY_MIN}</small></>
+            : <>{a.name}{a.per === "day" ? ` × ${days}d` : ""}</>}</td>
+            <td>{money(addonAmount(a))}</td></tr>))}
         <tr><td>Mileage: 250 km/day included<br /><small>Extra km: AED 0.50/km, charged at return</small></td><td>Included</td></tr>
         <tr><td>VAT (5%)</td><td>{money(round2(vat))}</td></tr>
         <tr className="total"><td>Total</td><td>{money(round2(total))}</td></tr>
@@ -289,12 +297,13 @@ export default function Home() {
           <h2>Frequently asked questions</h2>
           <div className="faq">
             {[["What do I need to rent?", "UAE residents: Emirates ID + valid UAE driving licence. Tourists: passport, visit visa and an international driving permit (or a licence from an approved country). Minimum age is 21 (25 for Luxury)."],
-              ["Is insurance included?", "Basic insurance is included in every rental. Choose a protection package at booking to reduce your deductible — down to AED 0 with All-inclusive."],
+              ["Is insurance included?", "Basic insurance is included in every rental. No protection: AED 2,000 deductible. Basic protection (AED 25/day) reduces it to AED 500, and Smart protection (AED 45/day, most popular) brings it to AED 0 and includes tyre & glass cover."],
               ["Can I drive to other Emirates?", "Yes — drive anywhere in the UAE, including Abu Dhabi and Sharjah. Salik tolls are charged at cost. Oman trips need prior approval."],
               ["What is the fuel policy?", "Same-to-same: return the car with the same fuel level you picked it up with. Or prepay a tank in add-ons and return it empty."],
               ["Can someone else drive?", "Yes, add an Additional Driver in add-ons — they must show their licence at pickup."],
               ["How do I cancel?", "With Stay flexible (+AED 20/day), cancel or change free any time before pickup. Otherwise free cancellation up to 24 hours before pickup from My Bookings or by phone."],
-              ["How many kilometres are included?", "250 km/day is included in every rental. Extra kilometres are charged at AED 0.50/km at return."]].map(([q, a]) => (
+              ["How many kilometres are included?", "250 km/day is included in every rental. Extra kilometres are charged at AED 0.50/km at return."],
+              ["Can you deliver the car to me?", "Yes — add Delivery to you in add-ons and enter the delivery distance. We bring the car to your hotel or home anywhere in the UAE for AED 1 per km, minimum AED 50 (charges may apply)."]].map(([q, a]) => (
               <details key={q}><summary>{q}</summary><p>{a}</p></details>))}
           </div>
         </section>
@@ -401,8 +410,18 @@ export default function Home() {
                 const on = addonIds.includes(a.id);
                 return (
                   <div key={a.id} className={on ? "extra on" : "extra"}>
-                    <span><strong>{a.name}</strong><small>{a.desc}</small></span>
-                    <b>{money(a.price)}/{a.per}</b>
+                    <span><strong>{a.name}</strong><small>{a.desc}</small>
+                      {a.id === "delivery" && on && (
+                        <span className="delivery-km">
+                          <label>Delivery distance (km)
+                            <input type="number" inputMode="decimal" min="1" step="any" placeholder="e.g. 80"
+                              value={deliveryKm} onChange={(e) => setDeliveryKm(e.target.value)} /></label>
+                          <small>{deliveryKmValid
+                            ? `${deliveryKmNum} km × AED ${DELIVERY_PER_KM}/km = ${money(deliveryKmNum * DELIVERY_PER_KM)}${deliveryKmNum * DELIVERY_PER_KM < DELIVERY_MIN ? ` → minimum ${money(DELIVERY_MIN)} applies` : ""} · delivery ${money(deliveryPrice)}`
+                            : `Enter the distance — ${money(DELIVERY_PER_KM)}/km, minimum ${money(DELIVERY_MIN)}.`}</small>
+                        </span>)}
+                    </span>
+                    <b>{a.id === "delivery" ? (on && deliveryKmValid ? money(deliveryPrice) : `AED ${DELIVERY_PER_KM}/km · min ${money(DELIVERY_MIN)}`) : `${money(a.price)}/${a.per}`}</b>
                     <button type="button" role="switch" aria-checked={on} aria-label={a.name}
                       className={on ? "switch on" : "switch"}
                       onClick={() => setAddonIds(on ? addonIds.filter((x) => x !== a.id) : [...addonIds, a.id])}>
@@ -413,8 +432,9 @@ export default function Home() {
             {overview}
           </div>
           <div className="flow-btns sticky-continue">
-            <span className="flow-total">{money(round2(total))} total</span>
-            <button className="btn btn-primary btn-continue" onClick={() => go("review")}>Continue →</button>
+            <span className="flow-total">{money(round2(total))} total{deliveryOn && !deliveryKmValid ? " · enter delivery km" : ""}</span>
+            <button className="btn btn-primary btn-continue" disabled={deliveryOn && !deliveryKmValid}
+              onClick={() => go("review")}>Continue →</button>
           </div>
         </section>
       )}
@@ -427,7 +447,9 @@ export default function Home() {
             const extras = [
               ...(flexible ? [{ id: "flexible", name: "Stay flexible", price: FLEXIBLE_PRICE, per: "day" }] : []),
               ...(protection.price ? [{ id: `protection-${protection.id}`, name: protection.name, price: protection.price, per: "day" }] : []),
-              ...chosenAddons.map((a) => ({ id: a.id, name: a.name, price: a.price, per: a.per })),
+              ...chosenAddons.map((a) => a.id === "delivery"
+                ? { id: a.id, name: `Delivery to you (${deliveryKmNum} km × AED ${DELIVERY_PER_KM}/km, min AED ${DELIVERY_MIN})`, price: deliveryPrice, per: "trip" }
+                : { id: a.id, name: a.name, price: a.price, per: a.per }),
             ];
             const b: Booking = {
               ref: makeRef(), carId: selected.id, carName: selected.name, pricePerDay: selected.pricePerDay,
@@ -437,6 +459,7 @@ export default function Home() {
               flightNumber: driver.flight || undefined, payMethod: driver.payMethod,
               flexible, mileage: MILEAGE_LABEL, extraKmPrice: EXTRA_KM_PRICE,
               protection: { id: protection.id, name: protection.name, pricePerDay: protection.price, deductible: protection.deductible },
+              delivery: deliveryOn ? { km: deliveryKmNum, price: deliveryPrice, perKm: DELIVERY_PER_KM, minimum: DELIVERY_MIN } : undefined,
               pickupLocation: locName, returnLocation: retLocName,
               pickupDate: pickup, pickupTime, returnDate: ret, returnTime, days, extras,
               subtotal: round2(subtotal), vat: round2(vat), total: round2(total),
@@ -456,7 +479,9 @@ export default function Home() {
             <p>{confirmed.carName} · {confirmed.customerName}<br />
               Pickup: {confirmed.pickupLocation} · {fmtDate(confirmed.pickupDate)} at {confirmed.pickupTime}<br />
               Return: {confirmed.returnLocation} · {fmtDate(confirmed.returnDate)} at {confirmed.returnTime}</p>
-            <p>{confirmed.protection?.name} · {confirmed.mileage ?? MILEAGE_LABEL}{confirmed.flexible ? " · Stay flexible" : ""}</p>
+            <p>{confirmed.protection ? `${confirmed.protection.name} (deductible ${money(confirmed.protection.deductible)})` : "No protection"} · {confirmed.mileage ?? MILEAGE_LABEL}{confirmed.flexible ? " · Stay flexible" : ""}</p>
+            {confirmed.extras.length ? <p className="small">Extras: {confirmed.extras.map((e) => e.name).join(", ")}</p> : null}
+            {confirmed.delivery ? <p className="small">Delivery: {confirmed.delivery.km} km × AED {confirmed.delivery.perKm}/km (minimum AED {confirmed.delivery.minimum}) = {money(confirmed.delivery.price)} — anywhere in the UAE, charges may apply.</p> : null}
             {confirmed.extraKmPrice != null && <p className="small">Mileage: 250 km/day included ({confirmed.days * 250} km total). Extra km charged at AED {confirmed.extraKmPrice.toFixed(2)}/km at return — not included in the total above.</p>}
             <p>Total due at pickup: <strong>{money(confirmed.total)}</strong> (incl. 5% VAT) — {confirmed.payMethod}</p>
             <p className="small">Your booking is saved and pending confirmation — no need to message us.
@@ -617,9 +642,10 @@ function BookingCard({ b, onCancel }: { b: Booking; onCancel: (ref: string) => v
           {b.customerName} · {b.phone}<br />
           Pickup: {b.pickupLocation} · {b.pickupDate} {b.pickupTime}<br />
           Return: {b.returnLocation} · {b.returnDate} {b.returnTime} · {b.days}d
-          {b.protection || b.mileage ? <><br />{[b.protection?.name, b.mileage, b.flexible ? "Stay flexible" : null].filter(Boolean).join(" · ")}</> : null}
+          {b.protection || b.mileage ? <><br />{[b.protection ? `${b.protection.name} (deductible ${money(b.protection.deductible)})` : null, b.mileage, b.flexible ? "Stay flexible" : null].filter(Boolean).join(" · ")}</> : null}
           {b.extraKmPrice != null ? <><br />Extra km: AED {b.extraKmPrice.toFixed(2)}/km at return</> : null}
           {b.extras.length ? <><br />Extras: {b.extras.map((e) => e.name).join(", ")}</> : null}
+          {b.delivery ? <><br />Delivery: {b.delivery.km} km × AED {b.delivery.perKm}/km (min AED {b.delivery.minimum}) = {money(b.delivery.price)}</> : null}
           <br />Total due at pickup: <strong>{money(b.total)}</strong>{b.payMethod ? ` · ${b.payMethod}` : ""}
         </small>
       </div>

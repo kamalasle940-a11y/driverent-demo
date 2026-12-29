@@ -38,6 +38,7 @@ export interface Booking {
   mileage?: string; // new: "250 km/day included · extra km AED 0.50/km"; legacy may say "Unlimited km"
   extraKmPrice?: number; // AED per km over 250 km/day, charged at return (new bookings: 0.5)
   protection?: { id: string; name: string; pricePerDay: number; deductible: number };
+  delivery?: { km: number; price: number; perKm: number; minimum: number }; // AED 1/km, min AED 50
   pickupLocation: string;
   returnLocation: string;
   pickupDate: string;
@@ -94,6 +95,12 @@ export function normalizeBooking(raw: unknown): Booking | null {
     flexible: b.flexible === true,
     mileage: str(b.mileage) || undefined,
     extraKmPrice: typeof b.extraKmPrice === "number" && Number.isFinite(b.extraKmPrice) ? b.extraKmPrice : undefined,
+    delivery: b.delivery && typeof b.delivery === "object" ? {
+      km: num((b.delivery as Record<string, unknown>).km),
+      price: num((b.delivery as Record<string, unknown>).price),
+      perKm: num((b.delivery as Record<string, unknown>).perKm, 1),
+      minimum: num((b.delivery as Record<string, unknown>).minimum, 50),
+    } : undefined,
     protection: b.protection && typeof b.protection === "object" ? {
       id: str((b.protection as Record<string, unknown>).id),
       name: str((b.protection as Record<string, unknown>).name),
@@ -178,14 +185,14 @@ export function bookingsToCsv(bookings: Booking[]): string {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const head = ["Ref", "Status", "Created", "Customer", "Phone", "Email", "Car", "AED/day",
     "Pickup location", "Pickup", "Return location", "Return", "Days", "Extras",
-    "Protection", "Flexible", "Mileage", "Extra km AED/km", "Driver age", "Company", "Flight", "Pay method",
+    "Protection", "Flexible", "Mileage", "Extra km AED/km", "Delivery km", "Delivery AED", "Driver age", "Company", "Flight", "Pay method",
     "Subtotal AED", "VAT AED", "Total AED"];
   const rows = bookings.map((b) => [
     b.ref, b.status, b.createdAt, b.customerName, b.phone, b.email, b.carName, b.pricePerDay,
     b.pickupLocation, `${b.pickupDate} ${b.pickupTime}`, b.returnLocation,
     `${b.returnDate} ${b.returnTime}`, b.days, b.extras.map((e) => e.name).join("; "),
     b.protection ? `${b.protection.name} (${b.protection.pricePerDay}/day, deductible ${b.protection.deductible})` : "",
-    b.flexible ? "Yes" : "No", b.mileage ?? "", b.extraKmPrice != null ? b.extraKmPrice.toFixed(2) : "", b.driverAge ?? "", b.company ?? "",
+    b.flexible ? "Yes" : "No", b.mileage ?? "", b.extraKmPrice != null ? b.extraKmPrice.toFixed(2) : "", b.delivery ? b.delivery.km : "", b.delivery ? b.delivery.price.toFixed(2) : "", b.driverAge ?? "", b.company ?? "",
     b.flightNumber ?? "", b.payMethod ?? "",
     b.subtotal.toFixed(2), b.vat.toFixed(2), b.total.toFixed(2),
   ].map(esc).join(","));

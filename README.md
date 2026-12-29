@@ -9,8 +9,13 @@ WhatsApp, email, locations). Phone/WhatsApp/email are currently **placeholders**
 **Change cars/prices:** edit `src/lib/cars.ts`. Car prices are the company's own
 **AED/day rates** (Kia Picanto AED 50/day → Range Rover VIP AED 1,000/day,
 Toyota Land Cruiser AED 500/day). Extras follow Sixt UAE-style pricing:
-250 km/day included (extra km AED 0.50/km at return), Stay flexible +AED 20/day, all-inclusive protection
-AED 61/day, additional driver AED 15/day.
+250 km/day included (extra km AED 0.50/km at return), Stay flexible +AED 20/day.
+Protection (3 options): No protection free (AED 2,000 deductible), Basic AED 25/day
+(AED 500 deductible), Smart AED 45/day (AED 0 deductible, most popular, includes
+tyre & glass cover). Add-ons: additional driver AED 15/day, prepaid fuel
+AED 150/trip, tyre & glass cover AED 20/day, child seat AED 25/day, delivery
+to you anywhere in the UAE at AED 1/km, minimum AED 50 (customer enters
+delivery distance in add-ons; price = max(50, km × 1), saved on the booking).
 
 Features: location/date/time search, 16-car Dubai fleet (Kia Picanto AED 50/day
 → Range Rover VIP AED 1,000/day, Toyota Land Cruiser AED 500/day) with category filter + price sort, car detail modal,
