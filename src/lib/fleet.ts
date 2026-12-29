@@ -77,9 +77,13 @@ export function loadFleet(): Car[] {
       if (fleet) {
         // Refresh photo/year from the built-in fleet so 2022+ exact-model
         // photos replace any older saved ones; admin price/availability stay.
+        // One-off migration: Land Cruiser old default AED 200 -> AED 500.
         const fresh = new Map(CARS.map((c) => [c.id, c]));
         return fleet.map((c) => { const f = fresh.get(c.id);
-          return f ? { ...c, photo: f.photo, year: f.year } : c; });
+          const pricePerDay = c.id === "toyota-land-cruiser" && c.pricePerDay === 200
+            ? 500 : c.pricePerDay;
+          return f ? { ...c, photo: f.photo, year: f.year, pricePerDay }
+            : { ...c, pricePerDay }; });
       }
     }
   } catch { /* fall through to real fleet */ }

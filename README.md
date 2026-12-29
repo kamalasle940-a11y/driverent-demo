@@ -10,7 +10,7 @@ WhatsApp, email, locations). Phone/WhatsApp/email are currently **placeholders**
 rates to be confirmed with the company before taking real bookings.
 
 Features: location/date/time search, 12-car Dubai economy fleet (Kia Picanto AED 65/day
-→ Toyota Land Cruiser AED 450/day) with category filter + price sort, car detail modal,
+→ Toyota Land Cruiser AED 500/day) with category filter + price sort, car detail modal,
 4-step booking (dates → extras → driver → review) with 5% UAE VAT summary and
 confirmation code, WhatsApp booking buttons, bookings saved in localStorage
 (My bookings + cancel), locations (Abu Hail HQ, DXB Airport, Deira, Bur Dubai,
