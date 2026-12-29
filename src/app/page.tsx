@@ -21,12 +21,12 @@ const PROTECTION = [
     features: ["Damage & theft cover", "Deductible reduced to AED 1,500", "24/7 roadside assistance"] },
   { id: "smart", name: "Smart protection", price: 45, deductible: 500, tag: "Most popular",
     features: ["Damage & theft cover", "Deductible reduced to AED 500", "Tyres & glass cover", "24/7 roadside assistance"] },
-  { id: "all", name: "All-inclusive protection", price: 65, deductible: 0, tag: "Zero worries",
+  { id: "all", name: "All-inclusive protection", price: 61, deductible: 0, tag: "Zero worries",
     features: ["Everything in Smart", "AED 0 deductible — walk away", "Interior & underbody cover", "Priority replacement car"] },
 ] as const;
 
 const ADDONS = [
-  { id: "driver", name: "Additional driver", desc: "Share the driving, fully insured. Licence shown at pickup.", price: 30, per: "day" },
+  { id: "driver", name: "Additional driver", desc: "Share the driving, fully insured. Licence shown at pickup.", price: 15, per: "day" },
   { id: "fuel", name: "Prepaid fuel", desc: "Full tank now, return it empty — skip the petrol station.", price: 150, per: "trip" },
   { id: "roadside", name: "Roadside assistance plus", desc: "Priority help anywhere in the UAE, 24/7.", price: 15, per: "day" },
   { id: "tire-glass", name: "Tyre & glass cover", desc: "Punctures, cracked windscreen and mirrors covered.", price: 20, per: "day" },
@@ -35,6 +35,7 @@ const ADDONS = [
   { id: "delivery", name: "Delivery to you", desc: "We bring the car to your hotel or home in Dubai.", price: 50, per: "trip" },
 ] as const;
 
+const UNLIMITED_KM_PRICE = 23; // AED/day, rounded from published Sixt UAE unlimited-km benchmark
 const flexPrice = (car: Car) => Math.max(10, Math.round(car.pricePerDay * 0.15 / 5) * 5);
 const badgeFor = (car: Car): string | null =>
   ["nissan-sunny", "hyundai-elantra", "kia-picanto"].includes(car.id) ? "TOP PICK"
@@ -54,7 +55,7 @@ export default function Home() {
   const [cars, setCars] = useState<Car[]>(CARS);
   const [selected, setSelected] = useState<Car | null>(null);
   const [flexible, setFlexible] = useState(false);
-  const [mileage, setMileage] = useState<"unlimited" | "250">("unlimited");
+  const [mileage, setMileage] = useState<"unlimited" | "250">("250");
   const [protectionId, setProtectionId] = useState<string>("smart");
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -98,9 +99,10 @@ export default function Home() {
   // Totals for the selected car (used from the options panel onwards).
   const carTotal = selected ? selected.pricePerDay * days : 0;
   const flexTotal = selected && flexible ? flexPrice(selected) * days : 0;
+  const mileageTotal = selected && mileage === "unlimited" ? UNLIMITED_KM_PRICE * days : 0;
   const protectionTotal = protection.price * days;
   const addonsTotal = chosenAddons.reduce((s, a) => s + (a.per === "day" ? a.price * days : a.price), 0);
-  const subtotal = carTotal + flexTotal + protectionTotal + addonsTotal;
+  const subtotal = carTotal + flexTotal + mileageTotal + protectionTotal + addonsTotal;
   const vat = subtotal * BRAND.vatRate;
   const total = subtotal + vat;
 
@@ -131,7 +133,7 @@ export default function Home() {
         {chosenAddons.map((a) => (
           <tr key={a.id}><td>{a.name}{a.per === "day" ? ` × ${days}d` : ""}</td>
             <td>{money(a.per === "day" ? a.price * days : a.price)}</td></tr>))}
-        <tr><td>Mileage</td><td>{mileage === "unlimited" ? "Unlimited km" : "250 km/day"}</td></tr>
+        <tr><td>{mileage === "unlimited" ? `Unlimited km × ${days}d` : "250 km/day"}</td><td>{mileage === "unlimited" ? money(mileageTotal) : "Included"}</td></tr>
         <tr><td>VAT (5%)</td><td>{money(round2(vat))}</td></tr>
         <tr className="total"><td>Total</td><td>{money(round2(total))}</td></tr>
       </tbody></table>
@@ -346,14 +348,14 @@ export default function Home() {
                       <h4>Mileage</h4>
                       <div className="option-grid">
                         <button className={mileage === "unlimited" ? "option-card on" : "option-card"} onClick={() => setMileage("unlimited")}>
-                          <strong>Unlimited km</strong><span className="option-price">Included</span>
-                          <small>Drive anywhere in the UAE without watching the odometer.</small></button>
+                          <strong>Unlimited km</strong><span className="option-price">+{money(UNLIMITED_KM_PRICE)}/day</span>
+                          <small>Drive anywhere in the UAE without watching the odometer. Extra per day.</small></button>
                         <button className={mileage === "250" ? "option-card on" : "option-card"} onClick={() => setMileage("250")}>
                           <strong>250 km/day</strong><span className="option-price">Included</span>
                           <small>Plenty for Dubai city driving. Extra km charged at pickup rates.</small></button>
                       </div>
                       <div className="flow-btns">
-                        <span className="flow-total">{money(round2((car.pricePerDay + (flexible ? flexPrice(car) : 0)) * days * (1 + BRAND.vatRate)))} total incl. VAT</span>
+                        <span className="flow-total">{money(round2((car.pricePerDay + (flexible ? flexPrice(car) : 0) + (mileage === "unlimited" ? UNLIMITED_KM_PRICE : 0)) * days * (1 + BRAND.vatRate)))} total incl. VAT</span>
                         <button className="btn btn-primary btn-continue" onClick={() => go("protection")}>Continue →</button>
                       </div>
                     </div>)}
@@ -427,6 +429,7 @@ export default function Home() {
           onBook={(driver) => {
             const extras = [
               ...(flexible ? [{ id: "flexible", name: "Stay flexible", price: flexPrice(selected), per: "day" }] : []),
+              ...(mileage === "unlimited" ? [{ id: "unlimited-km", name: "Unlimited km", price: UNLIMITED_KM_PRICE, per: "day" }] : []),
               ...(protection.price ? [{ id: `protection-${protection.id}`, name: protection.name, price: protection.price, per: "day" }] : []),
               ...chosenAddons.map((a) => ({ id: a.id, name: a.name, price: a.price, per: a.per })),
             ];

@@ -6,11 +6,14 @@ Open 24 hours · ★ 4.9 (51 Google reviews). Next.js + TypeScript.
 **Change the company details:** edit `src/lib/config.ts` (name, Arabic name, phone,
 WhatsApp, email, locations). Phone/WhatsApp/email are currently **placeholders**
 (+971 …) — replace with the real numbers.
-**Change cars/prices:** edit `src/lib/cars.ts`. Prices are realistic **demo AED/day**
-rates to be confirmed with the company before taking real bookings.
+**Change cars/prices:** edit `src/lib/cars.ts`. Car prices are the company's own
+**AED/day rates** (Kia Picanto AED 50/day → Range Rover VIP AED 1,000/day,
+Toyota Land Cruiser AED 500/day). Extras follow Sixt UAE-style pricing:
+250 km/day included, unlimited km +AED 23/day, all-inclusive protection
+AED 61/day, additional driver AED 15/day.
 
-Features: location/date/time search, 12-car Dubai economy fleet (Kia Picanto AED 65/day
-→ Toyota Land Cruiser AED 500/day) with category filter + price sort, car detail modal,
+Features: location/date/time search, 16-car Dubai fleet (Kia Picanto AED 50/day
+→ Range Rover VIP AED 1,000/day, Toyota Land Cruiser AED 500/day) with category filter + price sort, car detail modal,
 4-step booking (dates → extras → driver → review) with 5% UAE VAT summary and
 confirmation code, WhatsApp booking buttons, bookings saved in localStorage
 (My bookings + cancel), locations (Abu Hail HQ, DXB Airport, Deira, Bur Dubai,

@@ -20,7 +20,7 @@ export interface Car {
 }
 const M = "250 km/day included";
 export const CARS: Car[] = [
-  { id:"kia-picanto", photo:"https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/2024_Kia_Picanto_%28JA%29_Rutesheimer_Autoschau_2025_DSC_9198.jpg/960px-2024_Kia_Picanto_%28JA%29_Rutesheimer_Autoschau_2025_DSC_9198.jpg", name:"Kia Picanto", category:"Economy", pricePerDay:50, seats:5, bags:1, transmission:"Automatic", fuel:"Petrol · very economical", ac:true, body:"hatch", color:"#ffb300", color2:"#ff5f00", deal:"Cheapest in Dubai", mileage:M, available:true, year:"2022+", features:["Bluetooth","Rear sensors","USB charging","Easy parking"] },
+  { id:"kia-picanto", photo:"https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/2024_Kia_Picanto_%28JA%29_Rutesheimer_Autoschau_2025_DSC_9198.jpg/960px-2024_Kia_Picanto_%28JA%29_Rutesheimer_Autoschau_2025_DSC_9198.jpg", name:"Kia Picanto", category:"Economy", pricePerDay:50, seats:5, bags:1, transmission:"Automatic", fuel:"Petrol · very economical", ac:true, body:"hatch", color:"#ffb300", color2:"#ff5f00", deal:"Best economy rate", mileage:M, available:true, year:"2022+", features:["Bluetooth","Rear sensors","USB charging","Easy parking"] },
   { id:"hyundai-accent", photo:"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Hyundai_Accent_1.5_MPI_Smart%2B_%28VI%29_%E2%80%93_f_08032025.jpg/960px-Hyundai_Accent_1.5_MPI_Smart%2B_%28VI%29_%E2%80%93_f_08032025.jpg", name:"Hyundai Accent", category:"Economy", pricePerDay:50, seats:5, bags:2, transmission:"Automatic", fuel:"Petrol · economical", ac:true, body:"sedan", color:"#90a4ae", color2:"#37474f", deal:"Best value", mileage:M, available:true, year:"2022+", features:["Apple CarPlay","Android Auto","Rear camera"] },
   { id:"nissan-micra", photo:"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Nissan_Micra_%28K14%29_DSC_7790_%28cropped%29.jpg/960px-Nissan_Micra_%28K14%29_DSC_7790_%28cropped%29.jpg", name:"Nissan Micra", category:"Economy", pricePerDay:50, seats:5, bags:1, transmission:"Automatic", fuel:"Petrol · very economical", ac:true, body:"hatch", color:"#4fc3f7", color2:"#01579b", mileage:M, available:true, year:"2022+", features:["Bluetooth","Easy parking","USB charging"] },
   { id:"mitsubishi-attrage", photo:"https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/2026_Mitsubishi_Attrage_Smart.jpg/960px-2026_Mitsubishi_Attrage_Smart.jpg", name:"Mitsubishi Attrage", category:"Economy", pricePerDay:60, seats:5, bags:2, transmission:"Automatic", fuel:"Petrol · very economical", ac:true, body:"sedan", color:"#26a69a", color2:"#004d40", mileage:M, available:true, year:"2022+", features:["Apple CarPlay","Rear camera","Keyless entry"] },
@@ -38,9 +38,9 @@ export const CARS: Car[] = [
   { id:"range-rover-vip", photo:"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/2022_Land_Rover_Range_Rover_SE_P440e_AWD_Automatic_3.0_Front.jpg/960px-2022_Land_Rover_Range_Rover_SE_P440e_AWD_Automatic_3.0_Front.jpg", name:"Range Rover VIP", category:"VIP", pricePerDay:1000, seats:5, bags:4, transmission:"Automatic", fuel:"Petrol · 4WD", ac:true, body:"suv", color:"#212121", color2:"#000000", deal:"VIP", mileage:M, available:true, year:"2022+", features:["VIP interior","Air suspension","Premium audio","Panoramic roof"] },
 ];
 export const EXTRAS = [
-  { id:"insurance", name:"Full protection insurance", desc:"Zero excess — damage, theft & roadside covered", price:50, per:"day" },
+  { id:"insurance", name:"Full protection insurance", desc:"Zero excess — damage, theft & roadside covered", price:61, per:"day" },
   { id:"gps", name:"GPS navigation", desc:"Sat-nav with UAE maps (or use CarPlay free)", price:20, per:"day" },
   { id:"child", name:"Child seat", desc:"Infant, toddler or booster — fitted before pickup", price:25, per:"day" },
-  { id:"driver", name:"Additional driver", desc:"Share the driving, fully insured", price:30, per:"day" },
+  { id:"driver", name:"Additional driver", desc:"Share the driving, fully insured", price:15, per:"day" },
   { id:"fuel", name:"Prepaid fuel tank", desc:"Return it empty, skip the petrol station", price:150, per:"trip" },
 ] as const;
