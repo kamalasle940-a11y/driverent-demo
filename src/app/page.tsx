@@ -1,360 +1,593 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BRAND, money, whatsappUrl } from "@/lib/config";
-import { CARS, CATEGORIES, EXTRAS, type Car, type Category } from "@/lib/cars";
+import { CARS, CATEGORIES, type Car } from "@/lib/cars";
 import { loadFleet, FLEET_KEY } from "@/lib/fleet";
 import { loadBookings, addBooking, updateBookingStatus, findBooking, makeRef, BOOKINGS_KEY, type Booking } from "@/lib/bookings";
 import CarPhoto from "@/components/CarPhoto";
 
-const CATS: ("All" | Category)[] = ["All", ...CATEGORIES];
 const today = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
 const daysBetween = (a: string, b: string) => Math.max(1, Math.round((+new Date(b) - +new Date(a)) / 86400000) || 1);
+const fmtDate = (d: string) => new Date(d + "T00:00").toLocaleDateString("en-AE", { weekday: "short", day: "numeric", month: "short" });
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
+type View = "home" | "results" | "protection" | "addons" | "review" | "confirmed";
+type Filter = "recommended" | "hot" | "premium" | "automatic";
+
+const PROTECTION = [
+  { id: "none", name: "No protection", price: 0, deductible: 3000, tag: "",
+    features: ["Basic third-party insurance included", "You pay up to the full deductible for damage", "No cover for tyres, glass or theft excess"] },
+  { id: "basic", name: "Basic protection", price: 25, deductible: 1500, tag: "",
+    features: ["Damage & theft cover", "Deductible reduced to AED 1,500", "24/7 roadside assistance"] },
+  { id: "smart", name: "Smart protection", price: 45, deductible: 500, tag: "Most popular",
+    features: ["Damage & theft cover", "Deductible reduced to AED 500", "Tyres & glass cover", "24/7 roadside assistance"] },
+  { id: "all", name: "All-inclusive protection", price: 65, deductible: 0, tag: "Zero worries",
+    features: ["Everything in Smart", "AED 0 deductible — walk away", "Interior & underbody cover", "Priority replacement car"] },
+] as const;
+
+const ADDONS = [
+  { id: "driver", name: "Additional driver", desc: "Share the driving, fully insured. Licence shown at pickup.", price: 30, per: "day" },
+  { id: "fuel", name: "Prepaid fuel", desc: "Full tank now, return it empty — skip the petrol station.", price: 150, per: "trip" },
+  { id: "roadside", name: "Roadside assistance plus", desc: "Priority help anywhere in the UAE, 24/7.", price: 15, per: "day" },
+  { id: "tire-glass", name: "Tyre & glass cover", desc: "Punctures, cracked windscreen and mirrors covered.", price: 20, per: "day" },
+  { id: "child", name: "Child seat", desc: "Infant, toddler or booster — fitted before pickup.", price: 25, per: "day" },
+  { id: "gps", name: "GPS navigation", desc: "Sat-nav with UAE maps (Apple CarPlay is free where fitted).", price: 20, per: "day" },
+  { id: "delivery", name: "Delivery to you", desc: "We bring the car to your hotel or home in Dubai.", price: 50, per: "trip" },
+] as const;
+
+const flexPrice = (car: Car) => Math.max(10, Math.round(car.pricePerDay * 0.15 / 5) * 5);
+const badgeFor = (car: Car): string | null =>
+  ["nissan-sunny", "hyundai-elantra", "kia-picanto"].includes(car.id) ? "TOP PICK"
+  : car.category === "VIP" || car.category === "Luxury" ? "HIGHLY RATED" : null;
 
 export default function Home() {
+  const [view, setView] = useState<View>("home");
   const [location, setLocation] = useState(BRAND.locations[0].id);
   const [returnLocation, setReturnLocation] = useState(BRAND.locations[0].id);
+  const [diffReturn, setDiffReturn] = useState(false);
   const [pickup, setPickup] = useState(today(1));
   const [ret, setRet] = useState(today(4));
   const [pickupTime, setPickupTime] = useState("10:00");
   const [returnTime, setReturnTime] = useState("10:00");
-  const [cat, setCat] = useState<(typeof CATS)[number]>("All");
-  const [query, setQuery] = useState("");
-  const [onlyAvailable, setOnlyAvailable] = useState(false);
-  const [sort, setSort] = useState<"price-asc" | "price-desc" | "seats">("price-asc");
+  const [driverAge, setDriverAge] = useState(25);
+  const [filter, setFilter] = useState<Filter>("recommended");
   const [cars, setCars] = useState<Car[]>(CARS);
-  const [detail, setDetail] = useState<Car | null>(null);
-  const [bookingCar, setBookingCar] = useState<Car | null>(null);
+  const [selected, setSelected] = useState<Car | null>(null);
+  const [flexible, setFlexible] = useState(false);
+  const [mileage, setMileage] = useState<"unlimited" | "250">("unlimited");
+  const [protectionId, setProtectionId] = useState<string>("smart");
+  const [addonIds, setAddonIds] = useState<string[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [showBookings, setShowBookings] = useState(false);
-  const [tab, setTab] = useState<"cars" | "monthly" | "airport">("cars");
+  const [confirmed, setConfirmed] = useState<Booking | null>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+
   const days = daysBetween(pickup, ret);
   const locName = BRAND.locations.find((l) => l.id === location)?.name ?? "";
+  const retLocName = diffReturn ? (BRAND.locations.find((l) => l.id === returnLocation)?.name ?? locName) : locName;
+  const protection = PROTECTION.find((p) => p.id === protectionId) ?? PROTECTION[0];
+  const chosenAddons = ADDONS.filter((a) => addonIds.includes(a.id));
 
   useEffect(() => {
     setBookings(loadBookings());
-    const onStorage = (e: StorageEvent) => { if (e.key === BOOKINGS_KEY || e.key === null) setBookings(loadBookings()); };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    const on = (e: StorageEvent) => { if (e.key === BOOKINGS_KEY || e.key === null) setBookings(loadBookings()); };
+    window.addEventListener("storage", on); return () => window.removeEventListener("storage", on);
   }, []);
-  // Fleet: real cars by default, /admin Fleet Manager overrides (localStorage) when present.
   useEffect(() => {
     setCars(loadFleet());
-    const onStorage = (e: StorageEvent) => { if (e.key === FLEET_KEY || e.key === null) setCars(loadFleet()); };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    const on = (e: StorageEvent) => { if (e.key === FLEET_KEY || e.key === null) setCars(loadFleet()); };
+    window.addEventListener("storage", on); return () => window.removeEventListener("storage", on);
   }, []);
-  const saveBooking = (b: Booking) => setBookings(addBooking(b));
-  const cancelBooking = (ref: string) => setBookings(updateBookingStatus(ref, "Cancelled"));
 
-  const fleet = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = cars.filter((c) =>
-      (cat === "All" || c.category === cat) &&
-      (!onlyAvailable || c.available) &&
-      (!q || c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q)));
-    return [...list].sort((a, b) =>
-      Number(b.available) - Number(a.available) || // available cars first
-      (sort === "price-asc" ? a.pricePerDay - b.pricePerDay :
-       sort === "price-desc" ? b.pricePerDay - a.pricePerDay : b.seats - a.seats));
-  }, [cars, cat, query, onlyAvailable, sort]);
+  const go = (v: View) => { setView(v); requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth" })); };
+
+  const results = useMemo(() => {
+    let list = [...cars];
+    if (filter === "hot") list = list.filter((c) => c.deal || badgeFor(c));
+    if (filter === "premium") list = list.filter((c) => ["SUV", "Luxury", "VIP"].includes(c.category));
+    if (filter === "automatic") list = list.filter((c) => c.transmission === "Automatic");
+    return list.sort((a, b) =>
+      Number(b.available) - Number(a.available) ||
+      (filter === "premium" ? b.pricePerDay - a.pricePerDay : a.pricePerDay - b.pricePerDay));
+  }, [cars, filter]);
+
   const availableCars = cars.filter((c) => c.available);
   const fromPrice = Math.min(...(availableCars.length ? availableCars : cars).map((c) => c.pricePerDay));
   const heroCar = cars.find((c) => c.id === "toyota-land-cruiser") ?? cars[cars.length - 1];
 
-  const scrollFleet = () => document.getElementById("fleet")?.scrollIntoView({ behavior: "smooth" });
+  // Totals for the selected car (used from the options panel onwards).
+  const carTotal = selected ? selected.pricePerDay * days : 0;
+  const flexTotal = selected && flexible ? flexPrice(selected) * days : 0;
+  const protectionTotal = protection.price * days;
+  const addonsTotal = chosenAddons.reduce((s, a) => s + (a.per === "day" ? a.price * days : a.price), 0);
+  const subtotal = carTotal + flexTotal + protectionTotal + addonsTotal;
+  const vat = subtotal * BRAND.vatRate;
+  const total = subtotal + vat;
+
+  const summaryBar = (
+    <div className="flow-summary">
+      <div className="flow-summary-main">
+        <strong>{locName}</strong>
+        <span>{fmtDate(pickup)} · {pickupTime} → {fmtDate(ret)} · {returnTime} · {days} day{days > 1 ? "s" : ""}</span>
+        {diffReturn && <span>Return: {retLocName}</span>}
+        <span>Driver age {driverAge}</span>
+      </div>
+      <button className="btn btn-ghost" onClick={() => go("home")}>✎ Edit search</button>
+    </div>
+  );
+
+  const overview = selected && (
+    <aside className="overview">
+      <h3>Booking overview</h3>
+      <div className="overview-art"><CarPhoto car={selected} /></div>
+      <p><strong>{selected.name}</strong> <span className="cat">{selected.category} · {selected.year}</span><br />
+        <small>{selected.seats} seats · {selected.bags} bags · {selected.transmission}</small></p>
+      <p className="small">Pickup: {locName}<br />{fmtDate(pickup)} at {pickupTime}<br />
+        Return: {retLocName}<br />{fmtDate(ret)} at {returnTime}</p>
+      <table><tbody>
+        <tr><td>{selected.name} × {days}d</td><td>{money(carTotal)}</td></tr>
+        {flexible && <tr><td>Stay flexible × {days}d</td><td>{money(flexTotal)}</td></tr>}
+        <tr><td>{protection.name}{protection.price ? ` × ${days}d` : ""}</td><td>{protection.price ? money(protectionTotal) : "Included"}</td></tr>
+        {chosenAddons.map((a) => (
+          <tr key={a.id}><td>{a.name}{a.per === "day" ? ` × ${days}d` : ""}</td>
+            <td>{money(a.per === "day" ? a.price * days : a.price)}</td></tr>))}
+        <tr><td>Mileage</td><td>{mileage === "unlimited" ? "Unlimited km" : "250 km/day"}</td></tr>
+        <tr><td>VAT (5%)</td><td>{money(round2(vat))}</td></tr>
+        <tr className="total"><td>Total</td><td>{money(round2(total))}</td></tr>
+      </tbody></table>
+      <p className="small">Pay at pickup — card or cash. No payment taken online.</p>
+    </aside>
+  );
+
+  const stepHead = (title: string, back: View) => (
+    <div className="flow-head">
+      <button className="btn btn-ghost" onClick={() => go(back)}>← Back</button>
+      <h2>{title}</h2>
+      <div className="flow-head-total"><small>Total for {days} day{days > 1 ? "s" : ""}</small><strong>{money(round2(total))}</strong></div>
+    </div>
+  );
 
   return (
-    <main>
+    <main ref={topRef}>
       <header className="nav">
-        <a className="logo-wrap" href="#top"><span className="logo">{BRAND.name}<span> RENT A CAR</span></span><span className="logo-ar" lang="ar" dir="rtl">{BRAND.arabicName}</span></a>
-        <nav>
-          <a href="#fleet">Cars</a><a href="#deals">Deals</a><a href="#locations">Locations</a><a href="#faq">FAQ</a>
-        </nav>
+        <a className="logo-wrap" href="#top" onClick={(e) => { e.preventDefault(); go("home"); }}>
+          <span className="logo">{BRAND.name}<span> RENT A CAR</span></span>
+          <span className="logo-ar" lang="ar" dir="rtl">{BRAND.arabicName}</span></a>
+        <nav><a href="#classes" onClick={() => go("home")}>Cars</a><a href="#deals" onClick={() => go("home")}>Deals</a>
+          <a href="#locations" onClick={() => go("home")}>Locations</a><a href="#faq" onClick={() => go("home")}>FAQ</a></nav>
         <div className="nav-actions">
           <a className="nav-phone" href={`tel:${BRAND.phone.replace(/\s/g, "")}`}>{BRAND.phone}</a>
           <a className="btn btn-whatsapp" href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp us</a>
           <button className="btn btn-ghost" onClick={() => setShowBookings(true)}>
-            My bookings{bookings.length ? ` (${bookings.length})` : ""}
-          </button>
+            My bookings{bookings.length ? ` (${bookings.length})` : ""}</button>
         </div>
       </header>
 
-      {/* HERO + SEARCH */}
-      <section className="hero" id="top">
-        <div className="hero-inner">
-          <p className="hero-kicker">Abu Hail, Dubai · Open 24 hours · ★ {BRAND.rating} ({BRAND.reviews} reviews)</p>
-          <h1>RENT A CAR.<br /><span className="h1-orange">OWN DUBAI.</span></h1>
-          <p className="hero-sub">2022+ models from {money(fromPrice)}/day — economy to Range Rover VIP. Free cancellation up to 24h before pickup, no surprises at the counter.</p>
-          <div className="widget-tabs" role="tablist" aria-label="Rental type">
-            {([["cars", "🚗 Cars"], ["monthly", "📅 Monthly rental"], ["airport", "✈️ Airport delivery"]] as const).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "wtab on" : "wtab"}
-                onClick={() => { setTab(id); if (id === "airport") setLocation("dxb"); if (id === "monthly") { setPickup(today(1)); setRet(today(31)); } }}>
-                {label}</button>
-            ))}
-          </div>
-          <form className="search" onSubmit={(e) => { e.preventDefault(); scrollFleet(); }}>
-            <label>Pickup location
-              <select value={location} onChange={(e) => setLocation(e.target.value)}>
-                {BRAND.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-              </select>
-            </label>
-            <label>Pickup date<input type="date" value={pickup} min={today()} onChange={(e) => setPickup(e.target.value)} /></label>
-            <label>Time<input type="time" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)} /></label>
-            <label>Return date<input type="date" value={ret} min={pickup} onChange={(e) => setRet(e.target.value)} /></label>
-            <label>Time<input type="time" value={returnTime} onChange={(e) => setReturnTime(e.target.value)} /></label>
-            <label>Return location
-              <select value={returnLocation} onChange={(e) => setReturnLocation(e.target.value)}>
-                {BRAND.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-              </select>
-            </label>
-            <button className="btn btn-primary btn-search" type="submit">Show cars →</button>
-          </form>
-          <p className="hero-note">{tab === "monthly" ? "Monthly deal applied at booking · " : tab === "airport" ? "We meet you at DXB arrivals, 24h · " : ""}{days} day{days > 1 ? "s" : ""} · {locName} · free cancellation · no payment now</p>
-          <div className="trust-badges">
-            <span>★ {BRAND.rating} · {BRAND.reviews} Google reviews</span><span>Open 24 hours</span>
-            <span>Free delivery · Deira & Abu Hail</span><span>No hidden fees</span><span>Free cancellation</span>
-          </div>
-        </div>
-        <div className="hero-art" aria-hidden="true"><CarPhoto car={heroCar} large /><div className="hero-price-tag">{heroCar.name.replace("Toyota ", "")} <strong>{money(heroCar.pricePerDay)}</strong>/day</div></div>
-      </section>
-
-      <div className="sticky-bar">
-        <span><strong>{locName}</strong> · {pickup} → {ret} · {days} day{days>1?"s":""}</span>
-        <span className="sticky-from">Cars from <strong>{money(fromPrice)}/day</strong></span>
-        <button className="btn btn-primary" onClick={scrollFleet}>Book a car</button>
-        <a className="btn btn-whatsapp" href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp</a>
-      </div>
-
-      {/* VEHICLE CLASSES */}
-      <section className="section classes-section">
-        <div className="section-head"><div><p className="eyebrow">Vehicle classes</p><h2>Pick your class</h2></div>
-          <p className="muted">Every car 2022 or newer · tap a class to filter the fleet</p></div>
-        <div className="class-row">
-          {CATEGORIES.map((c) => {
-            const inClass = cars.filter((x) => x.category === c);
-            if (!inClass.length) return null;
-            const cheapest = inClass.reduce((a, b) => (a.pricePerDay <= b.pricePerDay ? a : b));
-            return (
-              <button key={c} className={cat === c ? "class-card on" : "class-card"}
-                onClick={() => { setCat(cat === c ? "All" : c); scrollFleet(); }}>
-                <span className="class-art"><CarPhoto car={cheapest} /></span>
-                <strong>{c}</strong>
-                <small>{cheapest.name} · 2022+</small>
-                <span className="class-price">from {money(cheapest.pricePerDay)}<small>/day</small></span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* STATS + HOW IT WORKS */}
-      <section className="section stats-section">
-        <div className="stats">
-          {[["4.9★","Google rating"],["51","happy reviews"],["24/7","open every day"],["10 min","average pickup"],[String(fromPrice),"AED/day from"]].map(([n,l])=>(
-            <div className="stat" key={l}><strong>{n}</strong><span>{l}</span></div>))}
-        </div>
-        <h2 className="center">Renting is easy</h2>
-        <div className="steps3">
-          {[["1","Pick your car",`Choose from economy to Range Rover VIP, from AED ${fromPrice}/day.`],["2","Book in 2 minutes","Book online right here — no payment now, free cancellation."],["3","Drive Dubai","Pickup in Abu Hail or free delivery in Deira & Abu Hail."]].map(([n,t,d])=>(
-            <div className="step3" key={n}><span className="step-num">{n}</span><h3>{t}</h3><p>{d}</p></div>))}
-        </div>
-      </section>
-
-      {/* FLEET */}
-      <section className="section" id="fleet">
-        <div className="section-head">
-          <div><h2>Choose your car</h2><p>{availableCars.length} of {cars.length} cars available in {locName} · total for {days} day{days > 1 ? "s" : ""} shown on each card</p></div>
-          <label className="sort">Sort
-            <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-              <option value="price-asc">Price: low to high</option>
-              <option value="price-desc">Price: high to low</option>
-              <option value="seats">Most seats</option>
-            </select>
-          </label>
-        </div>
-        <div className="fleet-tools">
-          <input className="fleet-search" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder="🔎 Search cars — e.g. Sunny, Pajero, VIP…" aria-label="Search cars" />
-          <label className="only-available">
-            <input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)} />
-            Available only
-          </label>
-        </div>
-        <div className="chips">
-          {CATS.map((c) => <button key={c} className={cat === c ? "chip on" : "chip"} onClick={() => setCat(c)}>{c}</button>)}
-        </div>
-        <div className="grid">
-          {fleet.map((car) => (
-            <article className={car.available ? "card" : "card unavailable"} key={car.id}>
-              <div className="card-art" style={{ background: `linear-gradient(135deg, ${car.color}, ${car.color2} 75%)` }}>
-                {car.deal && <span className="deal-badge">{car.deal}</span>}
-                {["nissan-sunny","hyundai-elantra","kia-picanto"].includes(car.id) && <span className="popular-badge">★ Popular</span>}
-                <span className={car.available ? "avail-badge on card-avail" : "avail-badge off card-avail"}>
-                  {car.available ? "● Available" : "● Unavailable"}</span>
-                <CarPhoto car={car} />
+      {view === "home" && (<>
+        {/* 1 ─ HERO + WHITE SEARCH CARD */}
+        <section className="hero" id="top">
+          <div className="hero-inner">
+            <p className="hero-kicker">Abu Hail, Dubai · Open 24 hours · ★ {BRAND.rating} ({BRAND.reviews} reviews)</p>
+            <h1>RENT A CAR.<br /><span className="h1-orange">OWN DUBAI.</span></h1>
+            <p className="hero-sub">2022+ models from {money(fromPrice)}/day — economy to Range Rover VIP. Book online in minutes, pay at pickup.</p>
+            <form className="search-card" onSubmit={(e) => { e.preventDefault(); go("results"); }}>
+              <label className="sc-wide">Pickup &amp; return location
+                <select value={location} onChange={(e) => setLocation(e.target.value)}>
+                  {BRAND.locations.map((l) => <option key={l.id} value={l.id}>📍 {l.name} — Dubai, UAE</option>)}
+                </select></label>
+              <label className="sc-toggle">
+                <button type="button" role="switch" aria-checked={diffReturn}
+                  className={diffReturn ? "switch on" : "switch"} onClick={() => setDiffReturn(!diffReturn)}>
+                  <span /></button>
+                Different return location</label>
+              {diffReturn && (
+                <label className="sc-wide">Return location
+                  <select value={returnLocation} onChange={(e) => setReturnLocation(e.target.value)}>
+                    {BRAND.locations.map((l) => <option key={l.id} value={l.id}>📍 {l.name} — Dubai, UAE</option>)}
+                  </select></label>)}
+              <div className="sc-grid">
+                <label>Pickup date<input type="date" value={pickup} min={today()}
+                  onChange={(e) => { setPickup(e.target.value); if (ret < e.target.value) setRet(e.target.value); }} /></label>
+                <label>Pickup time<input type="time" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)} /></label>
+                <label>Return date<input type="date" value={ret} min={pickup} onChange={(e) => setRet(e.target.value)} /></label>
+                <label>Return time<input type="time" value={returnTime} onChange={(e) => setReturnTime(e.target.value)} /></label>
+                <label>Driver age
+                  <select value={driverAge} onChange={(e) => setDriverAge(Number(e.target.value))}>
+                    {[21, 22, 23, 24, 25, 30, 35, 40, 50, 60].map((a) => (
+                      <option key={a} value={a}>{a}{a === 25 ? "+" : ""} years</option>))}
+                  </select></label>
+                <button className="btn btn-primary btn-showcars" type="submit">Show cars</button>
               </div>
-              <div className="card-body">
-                <div className="card-top"><h3>{car.name}</h3><span className="cat">{car.year} · {car.category}</span></div>
-                <ul className="specs">
-                  <li>{car.seats} seats</li><li>{car.bags} bags</li><li>{car.transmission}</li><li>{car.ac ? "A/C" : "No A/C"}</li>
-                </ul>
-                <p className="fuel">{car.fuel} · {car.mileage}</p>
-                <ul className="perks"><li>✓ Free cancellation</li><li>✓ {car.mileage}</li><li>✓ Insurance included</li></ul>
-                <div className="price-row">
-                  <div><s className="was">{money(Math.round(car.pricePerDay*1.35/5)*5)}</s> <span className="save">Save 26%</span><br/><strong>{money(car.pricePerDay)}</strong><span> /day</span><small>{money(car.pricePerDay * days)} total · {days} day{days>1?"s":""}</small></div>
-                </div>
-                <div className="card-btns">
-                  <button className="btn btn-ghost" onClick={() => setDetail(car)}>Details</button>
-                  <button className="btn btn-primary btn-booknow" disabled={!car.available}
-                    onClick={() => car.available && setBookingCar(car)}>
-                    {car.available ? "Book Now →" : "Unavailable"}</button>
-                </div>
+              <div className="sc-foot">
+                <span>{days} day{days > 1 ? "s" : ""} · free cancellation options · pay at pickup</span>
+                <button type="button" className="sc-link" onClick={() => setShowBookings(true)}>View / edit my booking →</button>
               </div>
-            </article>
-          ))}
-        </div>
-        {fleet.length === 0 && <p className="empty">No cars match — try another search or filter.</p>}
-      </section>
-
-      {/* DEALS */}
-      <section className="section deals" id="deals">
-        <p className="eyebrow">Offers</p><h2>Deals right now</h2>
-        <div className="deal-grid">
-          {[
-            ["Monthly rental", "Rent by the month and save big on economy cars — ask us on WhatsApp.", "MONTHLY"],
-            ["Weekly rental", "Rent 7+ days and the daily price drops automatically.", "Auto-applied"],
-            ["Airport delivery", "We deliver to Dubai Airport (DXB) arrivals, 24 hours a day.", "Auto-applied"],
-            ["Free delivery in Dubai", "Free car delivery in Deira & Abu Hail on rentals of 3+ days.", "Auto-applied"],
-          ].map(([t, d, code]) => (
-            <div className="deal" key={t}><h3>{t}</h3><p>{d}</p><span className="code">{code}</span></div>
-          ))}
-        </div>
-      </section>
-
-      {/* WHY US */}
-      <section className="section">
-        <h2>Why rent with {BRAND.name}?</h2>
-        <div className="why-grid">
-          {[
-            ["Economy prices", `Dubai's best-value economy cars from AED ${fromPrice}/day, with monthly deals too.`],
-            ["Free cancellation", "Plans change. Cancel free up to 24 hours before pickup, full refund."],
-            ["Open 24 hours", "Landing at 3 AM? Our Abu Hail office and DXB delivery never close."],
-            ["No counter surprises", "The price you book is the price you pay. 5% VAT shown before you confirm."],
-            ["24/7 roadside help", "Flat tyre or dead battery? One call or WhatsApp, we sort it — anywhere in the UAE."],
-            ["Book online, track anytime", "Book on this site in 2 minutes and track it with your reference + phone."],
-          ].map(([t, d]) => <div className="why" key={t}><h3>{t}</h3><p>{d}</p></div>)}
-        </div>
-      </section>
-
-      {/* BENEFITS */}
-      <section className="section benefits">
-        <div className="benefits-copy">
-          <p className="eyebrow">Infinity benefits</p>
-          <h2>Book in 2 minutes.<br />Drive in 10.</h2>
-          <p className="muted">No app download, no account, no payment now. Reserve online right here and pay at pickup — card or cash.</p>
-          <div className="benefits-btns">
-            <button className="btn btn-primary" onClick={scrollFleet}>Book a car</button>
-            <button className="btn btn-ghost" onClick={() => setShowBookings(true)}>Track my booking</button>
+            </form>
+            <div className="trust-badges">
+              <span>★ {BRAND.rating} · {BRAND.reviews} Google reviews</span><span>Open 24 hours</span>
+              <span>Free delivery · Deira &amp; Abu Hail</span><span>No hidden fees</span>
+            </div>
           </div>
-        </div>
-        <div className="benefits-list">
-          {[["2022+ fleet","Every model 2022 or newer, cleaned & checked before pickup."],["Free cancellation","Cancel free up to 24h before pickup, full refund."],["Open 24/7","Abu Hail office + DXB airport delivery, day and night."],["No hidden fees","5% VAT shown upfront. The price you book is the price you pay."],["Free delivery","Deira & Abu Hail free on 3+ day rentals."],["Monthly deals","Long-term prices that beat daily rates — ask on WhatsApp."]].map(([t,d])=>(
-            <div className="benefit" key={t}><span className="benefit-check">✓</span><div><strong>{t}</strong><p>{d}</p></div></div>))}
-        </div>
-      </section>
+          <div className="hero-art" aria-hidden="true"><CarPhoto car={heroCar} large />
+            <div className="hero-price-tag">{heroCar.name.replace("Toyota ", "")} <strong>{money(heroCar.pricePerDay)}</strong>/day</div></div>
+        </section>
 
-      {/* REVIEWS — sample reviews, replace with real Google reviews before launch */}
-      <section className="section reviews">
-        <h2 className="center">Drivers love Infinity ★ {BRAND.rating}</h2>
-        <p className="center muted">{BRAND.reviews} Google reviews · Abu Hail, Dubai</p>
-        <div className="review-grid">
-          {[["Ahmed","Deira","Booked a Sunny on WhatsApp, car delivered to Deira in 30 minutes. Clean, cheap, zero hassle."],["Sara","Abu Hail","Rented an Elantra for a month. Best price I found in Dubai and the team replies instantly."],["Mohammed","DXB Airport","Landed at 2 AM, they were waiting with the car. 24 hours is real. Highly recommended."],["Priya","Bur Dubai","No hidden fees, deposit returned fast. The Picanto was perfect for city driving."],["Omar","Sharjah","Patrol for a family trip — spotless inside, fair price, free cancellation gave peace of mind."],["Fatima","JLT","Second time renting. Always on time, cars always clean. My go-to in Dubai now."]].map(([n,a,t])=>(
-            <figure className="review" key={n}><div className="stars">★★★★★</div><blockquote>“{t}”</blockquote><figcaption><strong>{n}</strong> · {a}</figcaption></figure>))}
-        </div>
-      </section>
+        {/* VEHICLE CLASSES */}
+        <section className="section classes-section" id="classes">
+          <div className="section-head"><div><p className="eyebrow">Vehicle classes</p><h2>Pick your class</h2></div>
+            <p className="muted">Every car 2022 or newer</p></div>
+          <div className="class-row">
+            {CATEGORIES.map((c) => {
+              const inClass = cars.filter((x) => x.category === c);
+              if (!inClass.length) return null;
+              const cheapest = inClass.reduce((a, b) => (a.pricePerDay <= b.pricePerDay ? a : b));
+              return (
+                <button key={c} className="class-card"
+                  onClick={() => { setFilter(c === "Luxury" || c === "VIP" ? "premium" : "recommended"); go("results"); }}>
+                  <span className="class-art"><CarPhoto car={cheapest} /></span>
+                  <strong>{c}</strong><small>{cheapest.name} · 2022+</small>
+                  <span className="class-price">from {money(cheapest.pricePerDay)}<small>/day</small></span>
+                </button>);
+            })}
+          </div>
+        </section>
 
-      {/* LOCATIONS */}
-      <section className="section" id="locations">
-        <h2>Locations</h2>
-        <div className="loc-grid">
-          {BRAND.locations.map((l) => (
-            <button className={location === l.id ? "loc on" : "loc"} key={l.id}
-              onClick={() => { setLocation(l.id); scrollFleet(); }}>
-              {l.tag && <span className="deal-badge">{l.tag}</span>}
-              <h3>{l.name}</h3><p>{l.address}</p><small>{l.hours}</small>
-            </button>
-          ))}
-        </div>
-      </section>
+        <section className="section stats-section">
+          <div className="stats">
+            {[["4.9★", "Google rating"], ["51", "happy reviews"], ["24/7", "open every day"], ["10 min", "average pickup"], [String(fromPrice), "AED/day from"]].map(([n, l]) => (
+              <div className="stat" key={l}><strong>{n}</strong><span>{l}</span></div>))}
+          </div>
+          <h2 className="center">Renting is easy</h2>
+          <div className="steps3">
+            {[["1", "Show cars", "Pick location, dates and driver age — see real prices instantly."],
+              ["2", "Choose protection & extras", "Flexible cancellation, cover packages and add-ons, all priced upfront."],
+              ["3", "Book & drive", "Confirm online, pay at pickup by card or cash. Track with your reference."]].map(([n, t, d]) => (
+              <div className="step3" key={n}><span className="step-num">{n}</span><h3>{t}</h3><p>{d}</p></div>))}
+          </div>
+        </section>
 
-      {/* FAQ */}
-      <section className="section" id="faq">
-        <h2>Frequently asked questions</h2>
-        <div className="faq">
-          {[
-            ["What do I need to rent?", "UAE residents: Emirates ID + valid UAE driving licence. Tourists: passport, visit visa and an international driving permit (or a licence from an approved country). Minimum age is 21 (25 for Luxury)."],
-            ["Is insurance included?", "Basic insurance is included in every rental. Add Full Protection at booking for zero excess."],
-            ["Can I drive to other Emirates?", "Yes — drive anywhere in the UAE, including Abu Dhabi and Sharjah. Salik tolls are charged at cost. Oman trips need prior approval."],
-            ["What is the fuel policy?", "Same-to-same: return the car with the same fuel level you picked it up with. Or prepay a tank in extras and return it empty."],
-            ["Can someone else drive?", "Yes, add an Additional Driver in extras — they must show their licence at pickup."],
-            ["How do I cancel?", "Free cancellation up to 24 hours before pickup from My Bookings or by phone. Prepaid amounts are refunded in full."],
-          ].map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
-        </div>
-      </section>
+        <section className="section deals" id="deals">
+          <p className="eyebrow">Offers</p><h2>Deals right now</h2>
+          <div className="deal-grid">
+            {[["Monthly rental", "Rent by the month and save big on economy cars — ask us on WhatsApp.", "MONTHLY"],
+              ["Weekly rental", "Rent 7+ days and the daily price drops automatically.", "Auto-applied"],
+              ["Airport delivery", "We deliver to Dubai Airport (DXB) arrivals, 24 hours a day.", "Auto-applied"],
+              ["Free delivery in Dubai", "Free car delivery in Deira & Abu Hail on rentals of 3+ days.", "Auto-applied"]].map(([t, d, code]) => (
+              <div className="deal" key={t}><h3>{t}</h3><p>{d}</p><span className="code">{code}</span></div>))}
+          </div>
+        </section>
+
+        <section className="section reviews">
+          <h2 className="center">Drivers love Infinity ★ {BRAND.rating}</h2>
+          <p className="center muted">{BRAND.reviews} Google reviews · Abu Hail, Dubai</p>
+          <div className="review-grid">
+            {[["Ahmed", "Deira", "Booked a Sunny, car delivered to Deira in 30 minutes. Clean, cheap, zero hassle."],
+              ["Sara", "Abu Hail", "Rented an Elantra for a month. Best price I found in Dubai and the team replies instantly."],
+              ["Mohammed", "DXB Airport", "Landed at 2 AM, they were waiting with the car. 24 hours is real. Highly recommended."],
+              ["Priya", "Bur Dubai", "No hidden fees, deposit returned fast. The Picanto was perfect for city driving."],
+              ["Omar", "Sharjah", "Patrol for a family trip — spotless inside, fair price, free cancellation gave peace of mind."],
+              ["Fatima", "JLT", "Second time renting. Always on time, cars always clean. My go-to in Dubai now."]].map(([n, a, t]) => (
+              <figure className="review" key={n}><div className="stars">★★★★★</div><blockquote>“{t}”</blockquote>
+                <figcaption><strong>{n}</strong> · {a}</figcaption></figure>))}
+          </div>
+        </section>
+
+        <section className="section" id="locations">
+          <h2>Locations</h2>
+          <div className="loc-grid">
+            {BRAND.locations.map((l) => (
+              <button className={location === l.id ? "loc on" : "loc"} key={l.id}
+                onClick={() => { setLocation(l.id); go("results"); }}>
+                {l.tag && <span className="deal-badge">{l.tag}</span>}
+                <h3>{l.name}</h3><p>{l.address}</p><small>{l.hours}</small>
+              </button>))}
+          </div>
+        </section>
+
+        <section className="section" id="faq">
+          <h2>Frequently asked questions</h2>
+          <div className="faq">
+            {[["What do I need to rent?", "UAE residents: Emirates ID + valid UAE driving licence. Tourists: passport, visit visa and an international driving permit (or a licence from an approved country). Minimum age is 21 (25 for Luxury)."],
+              ["Is insurance included?", "Basic insurance is included in every rental. Choose a protection package at booking to reduce your deductible — down to AED 0 with All-inclusive."],
+              ["Can I drive to other Emirates?", "Yes — drive anywhere in the UAE, including Abu Dhabi and Sharjah. Salik tolls are charged at cost. Oman trips need prior approval."],
+              ["What is the fuel policy?", "Same-to-same: return the car with the same fuel level you picked it up with. Or prepay a tank in add-ons and return it empty."],
+              ["Can someone else drive?", "Yes, add an Additional Driver in add-ons — they must show their licence at pickup."],
+              ["How do I cancel?", "With Stay flexible, cancel free any time before pickup. Otherwise free cancellation up to 24 hours before pickup from My Bookings or by phone."]].map(([q, a]) => (
+              <details key={q}><summary>{q}</summary><p>{a}</p></details>))}
+          </div>
+        </section>
+      </>)}
+
+      {/* 2 ─ RESULTS + 3 ─ BOOKING OPTIONS */}
+      {view === "results" && (
+        <section className="section flow">
+          {summaryBar}
+          <h2 className="flow-title">Which car do you want to drive?</h2>
+          <p className="muted">{results.filter((c) => c.available).length} cars available in {locName} · prices for {days} day{days > 1 ? "s" : ""}, pay at pickup</p>
+          <div className="chips">
+            {([["recommended", "Recommended"], ["hot", "🔥 Hot offers"], ["premium", "Premium"], ["automatic", "Automatic"]] as [Filter, string][]).map(([id, label]) => (
+              <button key={id} className={filter === id ? "chip on" : "chip"} onClick={() => setFilter(id)}>{label}</button>))}
+          </div>
+          <div className="result-list">
+            {results.map((car) => {
+              const open = selected?.id === car.id;
+              const badge = badgeFor(car);
+              return (
+                <article key={car.id} className={open ? "result-card open" : car.available ? "result-card" : "result-card unavailable"}>
+                  <button className="result-main" disabled={!car.available}
+                    onClick={() => { setSelected(open ? null : car); setFlexible(false); }}>
+                    <span className="result-art"><CarPhoto car={car} />
+                      {badge && <span className="result-badge">{badge}</span>}
+                      {!car.available && <span className="result-badge off">Unavailable</span>}</span>
+                    <span className="result-info">
+                      <small className="result-class">{car.category} · {car.year}</small>
+                      <strong>{car.name}</strong>
+                      <span className="result-specs">👥 {car.seats} seats · 🧳 {car.bags} bags · ⚙ {car.transmission} · ❄ A/C</span>
+                      <span className="result-specs">♾ Unlimited km available · ✓ Free cancellation options · ✓ Insurance included</span>
+                      {car.deal && <span className="result-deal">{car.deal}</span>}
+                    </span>
+                    <span className="result-price">
+                      <strong>{money(car.pricePerDay)}<small>/day</small></strong>
+                      <small>{money(car.pricePerDay * days)} total · {days} day{days > 1 ? "s" : ""}</small>
+                      <span className="result-cta">{car.available ? (open ? "Selected ▴" : "Select ▾") : "Unavailable"}</span>
+                    </span>
+                  </button>
+                  {open && (
+                    <div className="options-panel">
+                      <h3>Booking options — {car.name}</h3>
+                      <div className="option-grid">
+                        <button className={!flexible ? "option-card on" : "option-card"} onClick={() => setFlexible(false)}>
+                          <strong>Best price</strong><span className="option-price">Included</span>
+                          <small>Free cancellation up to 24h before pickup. Pay at pickup.</small></button>
+                        <button className={flexible ? "option-card on" : "option-card"} onClick={() => setFlexible(true)}>
+                          <strong>Stay flexible</strong><span className="option-price">+{money(flexPrice(car))}/day</span>
+                          <small>Cancel or change free any time before pickup — full refund, no questions.</small></button>
+                      </div>
+                      <h4>Mileage</h4>
+                      <div className="option-grid">
+                        <button className={mileage === "unlimited" ? "option-card on" : "option-card"} onClick={() => setMileage("unlimited")}>
+                          <strong>Unlimited km</strong><span className="option-price">Included</span>
+                          <small>Drive anywhere in the UAE without watching the odometer.</small></button>
+                        <button className={mileage === "250" ? "option-card on" : "option-card"} onClick={() => setMileage("250")}>
+                          <strong>250 km/day</strong><span className="option-price">Included</span>
+                          <small>Plenty for Dubai city driving. Extra km charged at pickup rates.</small></button>
+                      </div>
+                      <div className="flow-btns">
+                        <span className="flow-total">{money(round2((car.pricePerDay + (flexible ? flexPrice(car) : 0)) * days * (1 + BRAND.vatRate)))} total incl. VAT</span>
+                        <button className="btn btn-primary btn-continue" onClick={() => go("protection")}>Continue →</button>
+                      </div>
+                    </div>)}
+                </article>);
+            })}
+          </div>
+          {results.length === 0 && <p className="empty">No cars in this filter — try Recommended.</p>}
+        </section>
+      )}
+
+      {/* 4 ─ PROTECTION */}
+      {view === "protection" && selected && (
+        <section className="section flow">
+          {summaryBar}
+          {stepHead("Choose your protection", "results")}
+          <div className="flow-cols">
+            <div className="protection-grid">
+              {PROTECTION.map((p) => (
+                <button key={p.id} className={protectionId === p.id ? "protection-card on" : "protection-card"}
+                  onClick={() => setProtectionId(p.id)}>
+                  {p.tag && <span className="result-badge">{p.tag}</span>}
+                  <strong>{p.name}</strong>
+                  <span className="protection-price">{p.price ? `${money(p.price)}/day` : "Free"}</span>
+                  <span className="deductible">Deductible: <b>{money(p.deductible)}</b></span>
+                  <ul>{p.features.map((f) => <li key={f}>✓ {f}</li>)}</ul>
+                  <span className="result-cta">{protectionId === p.id ? "✓ Selected" : "Select"}</span>
+                </button>))}
+            </div>
+            {overview}
+          </div>
+          <div className="flow-btns sticky-continue">
+            <span className="flow-total">{money(round2(total))} total</span>
+            <button className="btn btn-primary btn-continue" onClick={() => go("addons")}>Continue →</button>
+          </div>
+        </section>
+      )}
+
+      {/* 5 ─ ADD-ONS */}
+      {view === "addons" && selected && (
+        <section className="section flow">
+          {summaryBar}
+          {stepHead("Add-ons", "protection")}
+          <div className="flow-cols">
+            <div className="extras">
+              {ADDONS.map((a) => {
+                const on = addonIds.includes(a.id);
+                return (
+                  <div key={a.id} className={on ? "extra on" : "extra"}>
+                    <span><strong>{a.name}</strong><small>{a.desc}</small></span>
+                    <b>{money(a.price)}/{a.per}</b>
+                    <button type="button" role="switch" aria-checked={on} aria-label={a.name}
+                      className={on ? "switch on" : "switch"}
+                      onClick={() => setAddonIds(on ? addonIds.filter((x) => x !== a.id) : [...addonIds, a.id])}>
+                      <span /></button>
+                  </div>);
+              })}
+            </div>
+            {overview}
+          </div>
+          <div className="flow-btns sticky-continue">
+            <span className="flow-total">{money(round2(total))} total</span>
+            <button className="btn btn-primary btn-continue" onClick={() => go("review")}>Continue →</button>
+          </div>
+        </section>
+      )}
+
+      {/* 6 ─ REVIEW */}
+      {view === "review" && selected && (
+        <Review car={selected} days={days} driverAge={driverAge} total={total} subtotal={subtotal} vat={vat}
+          overview={overview} summaryBar={summaryBar} head={stepHead("Review your booking", "addons")}
+          onBook={(driver) => {
+            const extras = [
+              ...(flexible ? [{ id: "flexible", name: "Stay flexible", price: flexPrice(selected), per: "day" }] : []),
+              ...(protection.price ? [{ id: `protection-${protection.id}`, name: protection.name, price: protection.price, per: "day" }] : []),
+              ...chosenAddons.map((a) => ({ id: a.id, name: a.name, price: a.price, per: a.per })),
+            ];
+            const b: Booking = {
+              ref: makeRef(), carId: selected.id, carName: selected.name, pricePerDay: selected.pricePerDay,
+              customerName: `${driver.first} ${driver.last}`.trim(), phone: driver.phone, email: driver.email,
+              licence: driver.licence || undefined, driverAge, company: driver.company || undefined,
+              whatsappOptIn: driver.whatsapp, invoiceAddress: driver.invoice || undefined,
+              flightNumber: driver.flight || undefined, payMethod: driver.payMethod,
+              flexible, mileage: mileage === "unlimited" ? "Unlimited km" : "250 km/day",
+              protection: { id: protection.id, name: protection.name, pricePerDay: protection.price, deductible: protection.deductible },
+              pickupLocation: locName, returnLocation: retLocName,
+              pickupDate: pickup, pickupTime, returnDate: ret, returnTime, days, extras,
+              subtotal: round2(subtotal), vat: round2(vat), total: round2(total),
+              status: "Pending", createdAt: new Date().toISOString(),
+            };
+            setBookings(addBooking(b)); setConfirmed(b); go("confirmed");
+          }} />
+      )}
+
+      {view === "confirmed" && confirmed && (
+        <section className="section flow">
+          <div className="confirm">
+            <div className="confirm-check">✓</div>
+            <h2>Booking received!</h2>
+            <StatusBadge status={confirmed.status} />
+            <p className="confirm-code">{confirmed.ref}</p>
+            <p>{confirmed.carName} · {confirmed.customerName}<br />
+              Pickup: {confirmed.pickupLocation} · {fmtDate(confirmed.pickupDate)} at {confirmed.pickupTime}<br />
+              Return: {confirmed.returnLocation} · {fmtDate(confirmed.returnDate)} at {confirmed.returnTime}</p>
+            <p>{confirmed.protection?.name} · {confirmed.mileage}{confirmed.flexible ? " · Stay flexible" : ""}</p>
+            <p>Total due at pickup: <strong>{money(confirmed.total)}</strong> (incl. 5% VAT) — {confirmed.payMethod}</p>
+            <p className="small">Your booking is saved and pending confirmation — no need to message us.
+              Keep reference <strong>{confirmed.ref}</strong> and track it anytime under “My bookings” with your phone number.</p>
+            <div className="flow-btns center-btns">
+              <button className="btn btn-ghost" onClick={() => setShowBookings(true)}>View my booking</button>
+              <button className="btn btn-primary" onClick={() => { setConfirmed(null); setSelected(null); go("home"); }}>Done</button>
+            </div>
+          </div>
+        </section>
+      )}
 
       <footer className="footer">
         <div>
           <p className="logo">{BRAND.name}<span> RENT A CAR</span></p>
           <p className="logo-ar footer-ar" lang="ar" dir="rtl">{BRAND.arabicName}</p>
-          <p>{BRAND.tagline}</p>
-          <p>★ {BRAND.rating} · {BRAND.reviews} Google reviews</p>
+          <p>{BRAND.tagline}</p><p>★ {BRAND.rating} · {BRAND.reviews} Google reviews</p>
         </div>
-        <div><h4>Rent</h4><a href="#fleet">Cars</a><a href="#deals">Deals</a><a href="#locations">Locations</a></div>
-        <div><h4>Help</h4><a href="#faq">FAQ</a><a href={`tel:${BRAND.phone.replace(/\s/g, "")}`}>{BRAND.phone}</a><a href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp us</a><a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></div>
+        <div><h4>Rent</h4><a href="#classes" onClick={() => go("home")}>Cars</a><a href="#deals" onClick={() => go("home")}>Deals</a><a href="#locations" onClick={() => go("home")}>Locations</a></div>
+        <div><h4>Help</h4><a href="#faq" onClick={() => go("home")}>FAQ</a>
+          <a href={`tel:${BRAND.phone.replace(/\s/g, "")}`}>{BRAND.phone}</a>
+          <a href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp us</a>
+          <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></div>
         <div><h4>Visit us</h4><p>{BRAND.address}</p><p>{BRAND.hours}</p></div>
-        <p className="legal">© {new Date().getFullYear()} {BRAND.fullName} · <span lang="ar">{BRAND.arabicName}</span> · Abu Hail, Dubai, UAE. Prices in AED, 5% VAT added at checkout.</p>
+        <p className="legal">© {new Date().getFullYear()} {BRAND.fullName} · <span lang="ar">{BRAND.arabicName}</span> · Abu Hail, Dubai, UAE. Prices in AED, 5% VAT shown before you book. Pay at pickup — no card details are collected on this website.</p>
       </footer>
 
       <div className="mobile-bar">
-        <button className="btn btn-primary" onClick={scrollFleet}>Book a car · from {money(fromPrice)}/day</button>
+        <button className="btn btn-primary" onClick={() => go(view === "home" ? "results" : view)}>
+          {view === "home" ? `Show cars · from ${money(fromPrice)}/day` : `Total ${money(round2(total))}`}</button>
         <a className="btn btn-whatsapp" href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp</a>
       </div>
-      <a className="whatsapp-float" href={whatsappUrl()} target="_blank" rel="noreferrer" aria-label="Book on WhatsApp">WhatsApp us</a>
-
-      {detail && (
-        <Modal onClose={() => setDetail(null)}>
-          <div className="card-art big" style={{ background: `linear-gradient(135deg, ${detail.color}33, #141416 70%)` }}>
-            {detail.deal && <span className="deal-badge">{detail.deal}</span>}<CarPhoto car={detail} large />
-          </div>
-          <h2>{detail.name} <span className="cat">{detail.year} · {detail.category}</span>{" "}
-            <span className={detail.available ? "avail-badge on" : "avail-badge off"}>
-              {detail.available ? "● Available" : "● Unavailable"}</span></h2>
-          <ul className="specs"><li>{detail.seats} seats</li><li>{detail.bags} bags</li><li>{detail.transmission}</li><li>{detail.fuel}</li><li>{detail.mileage}</li></ul>
-          <h4>Included features</h4>
-          <ul className="features">{detail.features.map((f) => <li key={f}>{f}</li>)}</ul>
-          <div className="price-row">
-            <div><strong>{money(detail.pricePerDay)}</strong><span> /day</span><small>{money(detail.pricePerDay * days)} for {days} days</small></div>
-            <button className="btn btn-primary" disabled={!detail.available}
-              onClick={() => { if (detail.available) { setBookingCar(detail); setDetail(null); } }}>
-              {detail.available ? "Book this car" : "Unavailable"}</button>
-          </div>
-        </Modal>
-      )}
-
-      {bookingCar && (
-        <BookingFlow car={bookingCar} location={location} setLocation={setLocation}
-          returnLocation={returnLocation} setReturnLocation={setReturnLocation}
-          pickup={pickup} ret={ret} pickupTime={pickupTime} returnTime={returnTime}
-          setPickup={setPickup} setRet={setRet} setPickupTime={setPickupTime} setReturnTime={setReturnTime}
-          onClose={() => setBookingCar(null)} onDone={saveBooking} />
-      )}
+      <a className="whatsapp-float" href={whatsappUrl()} target="_blank" rel="noreferrer" aria-label="WhatsApp us">WhatsApp us</a>
 
       {showBookings && (
-        <MyBookings bookings={bookings} onCancel={cancelBooking}
+        <MyBookings bookings={bookings}
+          onCancel={(ref) => setBookings(updateBookingStatus(ref, "Cancelled"))}
           onClose={() => setShowBookings(false)} />
       )}
     </main>
+  );
+}
+
+interface DriverForm {
+  email: string; first: string; last: string; phone: string; company: string;
+  whatsapp: boolean; ageOk: boolean; licence: string; invoice: string; flight: string;
+  payMethod: string; terms: boolean;
+}
+
+function Review(props: {
+  car: Car; days: number; driverAge: number; total: number; subtotal: number; vat: number;
+  overview: React.ReactNode; summaryBar: React.ReactNode; head: React.ReactNode;
+  onBook: (d: DriverForm) => void;
+}) {
+  const [f, setF] = useState<DriverForm>({
+    email: "", first: "", last: "", phone: "", company: "", whatsapp: true,
+    ageOk: false, licence: "", invoice: "", flight: "",
+    payMethod: "Pay at pickup — card", terms: false,
+  });
+  const set = (k: keyof DriverForm, v: string | boolean) => setF({ ...f, [k]: v });
+  const ok = /.+@.+\..+/.test(f.email) && f.first.trim().length > 0 && f.last.trim().length > 0
+    && f.phone.trim().length >= 7 && f.ageOk && f.terms;
+  return (
+    <section className="section flow">
+      {props.summaryBar}
+      {props.head}
+      <div className="flow-cols">
+        <div className="review-main">
+          <div className="review-card">
+            <h3>Who will drive?</h3>
+            <div className="form">
+              <label>Email address<input type="email" value={f.email} placeholder="you@email.com"
+                onChange={(e) => set("email", e.target.value)} /></label>
+              <div className="form-2">
+                <label>First name<input value={f.first} placeholder="Ahmed" onChange={(e) => set("first", e.target.value)} /></label>
+                <label>Last name<input value={f.last} placeholder="Khan" onChange={(e) => set("last", e.target.value)} /></label>
+              </div>
+              <div className="form-2">
+                <label>Phone number<input value={f.phone} placeholder="+971 50 000 0000" onChange={(e) => set("phone", e.target.value)} /></label>
+                <label>Company (optional)<input value={f.company} placeholder="Company name" onChange={(e) => set("company", e.target.value)} /></label>
+              </div>
+              <label>Driver&apos;s licence number (optional now)<input value={f.licence}
+                placeholder="Shown at pickup" onChange={(e) => set("licence", e.target.value)} /></label>
+              <label className="check-row">
+                <button type="button" role="switch" aria-checked={f.whatsapp}
+                  className={f.whatsapp ? "switch on" : "switch"} onClick={() => set("whatsapp", !f.whatsapp)}><span /></button>
+                Send my booking updates on WhatsApp</label>
+              <label className="check-row">
+                <input type="checkbox" checked={f.ageOk} onChange={(e) => set("ageOk", e.target.checked)} />
+                I confirm the driver is {props.driverAge}+ years old, holds a valid licence for 1+ year, and will show it at pickup.</label>
+            </div>
+          </div>
+
+          <div className="review-card">
+            <h3>How would you like to pay?</h3>
+            <div className="option-grid">
+              {["Pay at pickup — card", "Pay at pickup — cash"].map((m) => (
+                <button key={m} className={f.payMethod === m ? "option-card on" : "option-card"}
+                  onClick={() => set("payMethod", m)}>
+                  <strong>{m.includes("card") ? "💳 Card at pickup" : "💵 Cash at pickup"}</strong>
+                  <small>{m.includes("card")
+                    ? "Pay by card at the counter when you collect the car. No card details are entered on this website."
+                    : "Pay in cash (AED) at the counter when you collect the car."}</small>
+                </button>))}
+            </div>
+            <div className="form" style={{ marginTop: 16 }}>
+              <label>Invoice address (optional)<input value={f.invoice}
+                placeholder="Street, area, city, country" onChange={(e) => set("invoice", e.target.value)} /></label>
+              <label>Flight number (optional — airport pickup)<input value={f.flight}
+                placeholder="e.g. EK215" onChange={(e) => set("flight", e.target.value)} /></label>
+            </div>
+          </div>
+
+          <div className="review-card">
+            <h3>Price breakdown</h3>
+            <table className="breakdown"><tbody>
+              <tr><td>Subtotal ({props.days} day{props.days > 1 ? "s" : ""})</td><td>{money(round2(props.subtotal))}</td></tr>
+              <tr><td>VAT (5%)</td><td>{money(round2(props.vat))}</td></tr>
+              <tr className="total"><td>Total due at pickup</td><td>{money(round2(props.total))}</td></tr>
+            </tbody></table>
+            <label className="check-row">
+              <input type="checkbox" checked={f.terms} onChange={(e) => set("terms", e.target.checked)} />
+              I accept the rental terms, fuel policy (same-to-same) and Salik tolls charged at cost.</label>
+            <button className="btn btn-primary btn-booknow" disabled={!ok} onClick={() => props.onBook(f)}>
+              Book now · {money(round2(props.total))} at pickup</button>
+            {!ok && <p className="small">Fill in driver details, confirm age/licence and accept the terms to book.</p>}
+          </div>
+        </div>
+        {props.overview}
+      </div>
+    </section>
   );
 }
 
@@ -366,147 +599,6 @@ function Modal({ children, onClose }: { children: React.ReactNode; onClose: () =
         {children}
       </div>
     </div>
-  );
-}
-
-function BookingFlow(props: {
-  car: Car; location: string; setLocation: (v: string) => void;
-  returnLocation: string; setReturnLocation: (v: string) => void;
-  pickup: string; ret: string; pickupTime: string; returnTime: string;
-  setPickup: (v: string) => void; setRet: (v: string) => void;
-  setPickupTime: (v: string) => void; setReturnTime: (v: string) => void;
-  onClose: () => void; onDone: (b: Booking) => void;
-}) {
-  const { car } = props;
-  const [step, setStep] = useState(1);
-  const [extras, setExtras] = useState<string[]>(["insurance"]);
-  const [name, setName] = useState(""); const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState(""); const [licence, setLicence] = useState("");
-  const [confirmed, setConfirmed] = useState<Booking | null>(null);
-  const days = daysBetween(props.pickup, props.ret);
-  const locName = BRAND.locations.find((l) => l.id === props.location)?.name ?? "";
-  const retLocName = BRAND.locations.find((l) => l.id === props.returnLocation)?.name ?? locName;
-  const extrasTotal = EXTRAS.filter((e) => extras.includes(e.id))
-    .reduce((s, e) => s + (e.per === "day" ? e.price * days : e.price), 0);
-  const subtotal = car.pricePerDay * days + extrasTotal;
-  const tax = subtotal * BRAND.vatRate; // UAE VAT 5%
-  const total = subtotal + tax;
-  const driverOk = name.trim().length > 1 && /.+@.+\..+/.test(email) && phone.trim().length >= 7;
-
-  const confirm = () => {
-    const b: Booking = {
-      ref: makeRef(), carId: car.id, carName: car.name, pricePerDay: car.pricePerDay,
-      customerName: name.trim(), phone: phone.trim(), email: email.trim(),
-      licence: licence.trim() || undefined,
-      pickupLocation: locName, returnLocation: retLocName,
-      pickupDate: props.pickup, pickupTime: props.pickupTime,
-      returnDate: props.ret, returnTime: props.returnTime, days,
-      extras: EXTRAS.filter((e) => extras.includes(e.id))
-        .map((e) => ({ id: e.id, name: e.name, price: e.price, per: e.per })),
-      subtotal: Math.round(subtotal * 100) / 100,
-      vat: Math.round(tax * 100) / 100,
-      total: Math.round(total * 100) / 100,
-      status: "Pending", createdAt: new Date().toISOString(),
-    };
-    props.onDone(b); setConfirmed(b);
-  };
-
-  if (confirmed) return (
-    <Modal onClose={props.onClose}>
-      <div className="confirm">
-        <div className="confirm-check">✓</div>
-        <h2>Booking received!</h2>
-        <StatusBadge status={confirmed.status} />
-        <p className="confirm-code">{confirmed.ref}</p>
-        <p>{confirmed.carName} · {confirmed.customerName}<br />
-          Pickup: {confirmed.pickupLocation} · {confirmed.pickupDate} at {confirmed.pickupTime}<br />
-          Return: {confirmed.returnLocation} · {confirmed.returnDate} at {confirmed.returnTime}</p>
-        <p>Total due at pickup: <strong>{money(confirmed.total)}</strong> (incl. 5% VAT)</p>
-        <p className="small">Your booking is saved — no need to message us. We&apos;ll confirm it shortly;
-          keep your reference <strong>{confirmed.ref}</strong> and use it with your phone number
-          under “My bookings” to check the status anytime. Free cancellation up to 24h before pickup.</p>
-        <button className="btn btn-primary" onClick={props.onClose}>Done</button>
-      </div>
-    </Modal>
-  );
-
-  return (
-    <Modal onClose={props.onClose}>
-      <h2>Book the {car.name}</h2>
-      <div className="steps">{["Dates & location", "Extras", "Driver", "Review"].map((s, i) => (
-        <span key={s} className={step === i + 1 ? "step on" : step > i + 1 ? "step done" : "step"}>{i + 1}. {s}</span>
-      ))}</div>
-
-      {step === 1 && (
-        <div className="form">
-          <label>Pickup location
-            <select value={props.location} onChange={(e) => props.setLocation(e.target.value)}>
-              {BRAND.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select></label>
-          <div className="form-2">
-            <label>Pickup date<input type="date" value={props.pickup} min={today()} onChange={(e) => props.setPickup(e.target.value)} /></label>
-            <label>Time<input type="time" value={props.pickupTime} onChange={(e) => props.setPickupTime(e.target.value)} /></label>
-            <label>Return date<input type="date" value={props.ret} min={props.pickup} onChange={(e) => props.setRet(e.target.value)} /></label>
-            <label>Time<input type="time" value={props.returnTime} onChange={(e) => props.setReturnTime(e.target.value)} /></label>
-          </div>
-          <label>Return location
-            <select value={props.returnLocation} onChange={(e) => props.setReturnLocation(e.target.value)}>
-              {BRAND.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select></label>
-          <p className="small">{days} day{days > 1 ? "s" : ""} × {money(car.pricePerDay)} = {money(car.pricePerDay * days)}</p>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="extras">
-          {EXTRAS.map((e) => (
-            <label key={e.id} className={extras.includes(e.id) ? "extra on" : "extra"}>
-              <input type="checkbox" checked={extras.includes(e.id)}
-                onChange={(ev) => setExtras(ev.target.checked ? [...extras, e.id] : extras.filter((x) => x !== e.id))} />
-              <span><strong>{e.name}</strong><small>{e.desc}</small></span>
-              <b>{money(e.price)}/{e.per}</b>
-            </label>
-          ))}
-        </div>
-      )}
-
-      {step === 3 && (
-        <div className="form">
-          <label>Driver full name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ahmed Khan" /></label>
-          <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" /></label>
-          <label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+971 50 000 0000" /></label>
-          <label>Driver's licence number (optional now)<input value={licence} onChange={(e) => setLicence(e.target.value)} placeholder="Shown at pickup" /></label>
-          <p className="small">Driver must be 21+ (25+ for Luxury) with licence held 1+ year and a credit card in their name.</p>
-        </div>
-      )}
-
-      {step === 4 && (
-        <div className="summary">
-          <div className="card-art" style={{ background: `linear-gradient(135deg, ${car.color}33, #141416 70%)` }}><CarPhoto car={car} /></div>
-          <p><strong>{car.name}</strong><br />Pickup: {locName} · {props.pickup} {props.pickupTime}<br />
-            Return: {retLocName} · {props.ret} {props.returnTime}<br />Driver: {name} · {phone} · {email}</p>
-          <table>
-            <tbody>
-              <tr><td>{car.name} × {days} day{days > 1 ? "s" : ""}</td><td>{money(car.pricePerDay * days)}</td></tr>
-              {EXTRAS.filter((e) => extras.includes(e.id)).map((e) => (
-                <tr key={e.id}><td>{e.name}{e.per === "day" ? ` × ${days}d` : ""}</td><td>{money(e.per === "day" ? e.price * days : e.price)}</td></tr>
-              ))}
-              <tr><td>VAT (5%)</td><td>{money(Math.round(tax * 100) / 100)}</td></tr>
-              <tr className="total"><td>Total due at pickup</td><td>{money(Math.round(total * 100) / 100)}</td></tr>
-            </tbody>
-          </table>
-          <p className="small">No payment taken now — pay at pickup by card or cash. Free cancellation up to 24h before pickup.</p>
-        </div>
-      )}
-
-      <div className="flow-btns">
-        {step > 1 && <button className="btn btn-ghost" onClick={() => setStep(step - 1)}>Back</button>}
-        <span className="flow-total">{money(Math.round(total * 100) / 100)} total</span>
-        {step < 4
-          ? <button className="btn btn-primary" disabled={step === 3 && !driverOk} onClick={() => setStep(step + 1)}>Continue</button>
-          : <button className="btn btn-primary" onClick={confirm}>Confirm booking ✓</button>}
-      </div>
-    </Modal>
   );
 }
 
@@ -524,15 +616,14 @@ function BookingCard({ b, onCancel }: { b: Booking; onCancel: (ref: string) => v
           {b.customerName} · {b.phone}<br />
           Pickup: {b.pickupLocation} · {b.pickupDate} {b.pickupTime}<br />
           Return: {b.returnLocation} · {b.returnDate} {b.returnTime} · {b.days}d
+          {b.protection ? <><br />{b.protection.name} · {b.mileage}{b.flexible ? " · Stay flexible" : ""}</> : null}
           {b.extras.length ? <><br />Extras: {b.extras.map((e) => e.name).join(", ")}</> : null}
-          <br />Total due at pickup: <strong>{money(b.total)}</strong>
+          <br />Total due at pickup: <strong>{money(b.total)}</strong>{b.payMethod ? ` · ${b.payMethod}` : ""}
         </small>
       </div>
       {cancellable && (
         <button className="btn btn-ghost danger"
-          onClick={() => { if (window.confirm(`Cancel booking ${b.ref}?`)) onCancel(b.ref); }}>
-          Cancel</button>
-      )}
+          onClick={() => { if (window.confirm(`Cancel booking ${b.ref}?`)) onCancel(b.ref); }}>Cancel</button>)}
     </div>
   );
 }
@@ -545,32 +636,25 @@ function MyBookings({ bookings, onCancel, onClose }: {
   const [found, setFound] = useState<Booking | null>(null);
   const [searched, setSearched] = useState(false);
   const lookup = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFound(findBooking(ref, phone, bookings));
-    setSearched(true);
+    e.preventDefault(); setFound(findBooking(ref, phone, bookings)); setSearched(true);
   };
-  // Keep the lookup result fresh if status changes (e.g. just cancelled).
   const foundFresh = found ? bookings.find((b) => b.ref === found.ref) ?? null : null;
   return (
     <Modal onClose={onClose}>
-      <h2>My bookings</h2>
+      <h2>View / edit my booking</h2>
       <form className="form lookup-form" onSubmit={lookup}>
-        <p className="small">Track a booking with your reference and the phone number you booked with.</p>
+        <p className="small">Find a booking with your reference and the phone number you booked with. You can cancel it here.</p>
         <div className="form-2">
-          <label>Booking reference
-            <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="INF-XXXXXX" required /></label>
-          <label>Phone number
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+971 50 000 0000" required /></label>
+          <label>Booking reference<input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="INF-XXXXXX" required /></label>
+          <label>Phone number<input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+971 50 000 0000" required /></label>
         </div>
         <button className="btn btn-primary" type="submit">Find my booking</button>
         {searched && !foundFresh && (
-          <p className="small">No booking found with that reference + phone on this device.
-            Check the reference and try the phone number you booked with.</p>
-        )}
+          <p className="small">No booking found with that reference + phone on this device. Check the reference and try the phone number you booked with.</p>)}
       </form>
       {foundFresh && <BookingCard b={foundFresh} onCancel={onCancel} />}
       <h3 className="my-bookings-head">Bookings on this device ({bookings.length})</h3>
-      {bookings.length === 0 && <p className="empty">No bookings yet. Pick a car and hit Book.</p>}
+      {bookings.length === 0 && <p className="empty">No bookings yet. Show cars and pick one.</p>}
       {bookings.map((b) => <BookingCard key={b.ref} b={b} onCancel={onCancel} />)}
     </Modal>
   );

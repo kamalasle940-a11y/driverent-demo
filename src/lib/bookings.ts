@@ -28,6 +28,15 @@ export interface Booking {
   phone: string;
   email: string;
   licence?: string;
+  driverAge?: number;
+  company?: string;
+  whatsappOptIn?: boolean;
+  invoiceAddress?: string;
+  flightNumber?: string;
+  payMethod?: string; // e.g. "Pay at pickup — card" (no card numbers ever collected)
+  flexible?: boolean; // Stay flexible cancellation option
+  mileage?: string; // "Unlimited km" | "250 km/day"
+  protection?: { id: string; name: string; pricePerDay: number; deductible: number };
   pickupLocation: string;
   returnLocation: string;
   pickupDate: string;
@@ -75,6 +84,20 @@ export function normalizeBooking(raw: unknown): Booking | null {
     phone: str(b.phone),
     email: str(b.email),
     licence: str(b.licence) || undefined,
+    driverAge: num(b.driverAge) || undefined,
+    company: str(b.company) || undefined,
+    whatsappOptIn: b.whatsappOptIn === true,
+    invoiceAddress: str(b.invoiceAddress) || undefined,
+    flightNumber: str(b.flightNumber) || undefined,
+    payMethod: str(b.payMethod) || undefined,
+    flexible: b.flexible === true,
+    mileage: str(b.mileage) || undefined,
+    protection: b.protection && typeof b.protection === "object" ? {
+      id: str((b.protection as Record<string, unknown>).id),
+      name: str((b.protection as Record<string, unknown>).name),
+      pricePerDay: num((b.protection as Record<string, unknown>).pricePerDay),
+      deductible: num((b.protection as Record<string, unknown>).deductible),
+    } : undefined,
     pickupLocation: str(b.pickupLocation) || str(b.location),
     returnLocation: str(b.returnLocation) || str(b.location),
     pickupDate: str(b.pickupDate) || str(b.pickup),
@@ -153,11 +176,15 @@ export function bookingsToCsv(bookings: Booking[]): string {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const head = ["Ref", "Status", "Created", "Customer", "Phone", "Email", "Car", "AED/day",
     "Pickup location", "Pickup", "Return location", "Return", "Days", "Extras",
+    "Protection", "Flexible", "Mileage", "Driver age", "Company", "Flight", "Pay method",
     "Subtotal AED", "VAT AED", "Total AED"];
   const rows = bookings.map((b) => [
     b.ref, b.status, b.createdAt, b.customerName, b.phone, b.email, b.carName, b.pricePerDay,
     b.pickupLocation, `${b.pickupDate} ${b.pickupTime}`, b.returnLocation,
     `${b.returnDate} ${b.returnTime}`, b.days, b.extras.map((e) => e.name).join("; "),
+    b.protection ? `${b.protection.name} (${b.protection.pricePerDay}/day, deductible ${b.protection.deductible})` : "",
+    b.flexible ? "Yes" : "No", b.mileage ?? "", b.driverAge ?? "", b.company ?? "",
+    b.flightNumber ?? "", b.payMethod ?? "",
     b.subtotal.toFixed(2), b.vat.toFixed(2), b.total.toFixed(2),
   ].map(esc).join(","));
   return [head.map(esc).join(","), ...rows].join("\n");

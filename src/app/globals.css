@@ -320,3 +320,98 @@ body{background:radial-gradient(1100px 500px at 90% -5%,rgba(255,77,0,.18),trans
 .admin-booking-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:14px}
 .admin-booking-actions label{display:flex;gap:8px;align-items:center;font-weight:800}
 .admin-booking-actions select{padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:700}
+
+/* ── Sixt-style booking flow (Infinity branding/original copy) ── */
+.switch{width:52px;height:30px;border-radius:999px;border:0;background:#3a3a40;position:relative;flex-shrink:0;transition:.15s;padding:0}
+.switch span{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}
+.switch.on{background:var(--orange)}
+.switch.on span{left:25px}
+.search-card{margin-top:32px;background:#fff;color:#111;border-radius:20px;padding:20px;display:grid;gap:14px;box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 0 4px rgba(255,149,0,.25);border-top:5px solid var(--orange)}
+.search-card label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#555}
+.search-card select,.search-card input{padding:14px;border:1.5px solid #ddd;border-radius:12px;font:inherit;font-weight:700;color:#111;background:#fff;width:100%}
+.search-card select:focus,.search-card input:focus{outline:2px solid var(--orange);border-color:transparent}
+.sc-toggle{flex-direction:row!important;align-items:center;gap:12px;font-size:14px!important;text-transform:none!important;letter-spacing:0!important;color:#111!important;cursor:pointer}
+.sc-grid{display:grid;grid-template-columns:1fr .8fr 1fr .8fr .9fr 1.1fr;gap:12px;align-items:end}
+.btn-showcars{background:var(--orange);text-transform:uppercase;letter-spacing:.5px;padding:15px 20px;font-size:16px;width:100%}
+.sc-foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#666;font-weight:600;font-size:14px}
+.sc-link{background:none;border:0;color:var(--orange);font-weight:900;cursor:pointer;padding:0}
+.flow{padding-top:34px}
+.flow-summary{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;background:#141416;border:1.5px solid rgba(255,149,0,.5);border-radius:16px;padding:14px 18px;margin-bottom:26px}
+.flow-summary-main{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center;color:var(--muted);font-weight:600}
+.flow-summary-main strong{color:#fff;font-size:17px}
+.flow-title{font-size:clamp(30px,4.5vw,46px)!important;text-transform:none}
+.flow-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:24px}
+.flow-head h2{flex:1;margin:0}
+.flow-head-total{text-align:right;display:flex;flex-direction:column}
+.flow-head-total small{color:var(--muted);font-weight:700}
+.flow-head-total strong{font-size:28px;color:#ffb35c}
+.result-list{display:grid;gap:18px}
+.result-card{background:linear-gradient(170deg,#1e1e24,#111);border:1.5px solid var(--line);border-radius:22px;overflow:hidden;transition:.18s}
+.result-card:hover{border-color:rgba(255,149,0,.7)}
+.result-card.open{border-color:var(--orange);box-shadow:0 0 0 2px rgba(255,95,0,.45),0 26px 54px rgba(0,0,0,.5)}
+.result-card.unavailable{opacity:.6}
+.result-main{display:grid;grid-template-columns:300px 1fr auto;gap:22px;width:100%;background:none;border:0;color:var(--text);text-align:left;padding:16px;align-items:center;cursor:pointer}
+.result-main:disabled{cursor:not-allowed}
+.result-art{position:relative;display:block;border-radius:16px;overflow:hidden}
+.result-art .car-photo{min-height:150px;aspect-ratio:16/9}
+.result-badge{position:absolute;top:10px;left:10px;z-index:2;background:linear-gradient(120deg,#ffc400,#ff9500);color:#201200;font-size:11px;font-weight:900;padding:5px 10px;border-radius:999px;letter-spacing:.06em}
+.result-badge.off{background:#333;color:#fff}
+.result-info{display:flex;flex-direction:column;gap:5px}
+.result-class{color:var(--orange2);font-weight:900;text-transform:uppercase;letter-spacing:.08em}
+.result-info strong{font-size:26px}
+.result-specs{color:var(--muted);font-weight:600;font-size:14px}
+.result-deal{color:#9be15d;font-weight:800;font-size:14px}
+.result-price{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.result-price strong{font-size:32px;color:#ffb35c}
+.result-price strong small{font-size:15px;color:var(--muted)}
+.result-price small{color:var(--muted);font-weight:600}
+.result-cta{margin-top:8px;background:var(--orange);color:#fff;font-weight:900;padding:10px 20px;border-radius:10px}
+.options-panel{border-top:1px solid var(--line);padding:22px;background:rgba(255,95,0,.05)}
+.options-panel h3{font-size:22px;margin-bottom:14px}
+.options-panel h4{margin:20px 0 10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-size:13px}
+.option-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.option-card{background:#101013;border:1.5px solid var(--line);border-radius:16px;padding:18px;text-align:left;color:var(--text);display:flex;flex-direction:column;gap:5px;cursor:pointer;transition:.15s}
+.option-card:hover{border-color:rgba(255,149,0,.7)}
+.option-card.on{border-color:var(--orange);box-shadow:0 0 0 2px rgba(255,95,0,.4)}
+.option-card strong{font-size:18px}
+.option-card small{color:var(--muted);line-height:1.5}
+.option-price{color:#ffb35c;font-weight:900;font-size:17px}
+.btn-continue{padding:15px 36px;font-size:17px;text-transform:uppercase;letter-spacing:.4px}
+.flow-cols{display:grid;grid-template-columns:1fr 350px;gap:26px;align-items:start}
+.overview{position:sticky;top:96px;background:linear-gradient(165deg,#1f1f26,#131316);border:1.5px solid rgba(255,149,0,.45);border-radius:20px;padding:20px}
+.overview h3{text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px}
+.overview-art{border-radius:14px;overflow:hidden;margin-bottom:12px}
+.overview-art .car-photo{min-height:130px;aspect-ratio:16/8}
+.overview table{width:100%;border-collapse:collapse;margin:14px 0}
+.overview td{padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted);font-size:14px}
+.overview td:last-child{text-align:right;color:var(--text);font-weight:700}
+.overview tr.total td{font-size:20px;color:#ffb35c;border-bottom:0}
+.protection-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.protection-card{position:relative;background:linear-gradient(170deg,#1e1e24,#111);border:1.5px solid var(--line);border-radius:20px;padding:22px;text-align:left;color:var(--text);display:flex;flex-direction:column;gap:7px;cursor:pointer;transition:.15s}
+.protection-card:hover{transform:translateY(-3px);border-color:rgba(255,149,0,.7)}
+.protection-card.on{border-color:var(--orange);box-shadow:0 0 0 2px rgba(255,95,0,.45)}
+.protection-card strong{font-size:20px;margin-top:14px}
+.protection-price{font-size:26px;font-weight:900;color:#ffb35c}
+.deductible{color:var(--muted);font-weight:700}
+.protection-card ul{list-style:none;padding:0;display:grid;gap:6px;color:var(--muted);font-size:14px;flex:1}
+.protection-card .result-cta{align-self:flex-start}
+.review-main{display:grid;gap:20px}
+.review-card{background:linear-gradient(165deg,#1f1f26,#131316);border:1px solid var(--line);border-radius:20px;padding:24px}
+.review-card h3{font-size:22px;margin-bottom:16px}
+.check-row{flex-direction:row!important;align-items:center;gap:12px;text-transform:none!important;letter-spacing:0!important;font-size:15px!important;color:var(--text)!important;cursor:pointer;line-height:1.5}
+.check-row input[type=checkbox]{width:22px;height:22px;accent-color:var(--orange);flex-shrink:0}
+.breakdown{width:100%;border-collapse:collapse;margin-bottom:16px}
+.breakdown td{padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+.breakdown td:last-child{text-align:right;color:var(--text);font-weight:700}
+.breakdown tr.total td{font-size:20px;color:#ffb35c;border-bottom:0}
+.review-card .btn-booknow{width:100%;margin-top:16px;padding:16px}
+.sticky-continue{position:sticky;bottom:14px;background:rgba(14,14,17,.95);border:1px solid rgba(255,149,0,.5);border-radius:16px;padding:12px 16px;backdrop-filter:blur(8px)}
+.center-btns{justify-content:center}
+@media(max-width:1100px){.sc-grid{grid-template-columns:1fr 1fr 1fr}.flow-cols{grid-template-columns:1fr}.overview{position:static}}
+@media(max-width:760px){
+  .sc-grid{grid-template-columns:1fr 1fr}.btn-showcars{grid-column:1/-1}
+  .result-main{grid-template-columns:1fr;gap:12px}
+  .result-price{align-items:flex-start}
+  .option-grid,.protection-grid{grid-template-columns:1fr}
+  .flow-head h2{flex-basis:100%;order:-1}
+}

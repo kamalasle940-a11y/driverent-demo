@@ -263,11 +263,20 @@ export default function AdminPage() {
                     <p><span>Customer</span>{b.customerName}<br />
                       <a href={`tel:${b.phone.replace(/\s/g, "")}`}>{b.phone}</a><br />
                       <a href={`mailto:${b.email}`}>{b.email}</a>
-                      {b.licence ? <><br />Licence: {b.licence}</> : null}</p>
+                      {b.licence ? <><br />Licence: {b.licence}</> : null}
+                      {b.driverAge ? <><br />Driver age: {b.driverAge}+</> : null}
+                      {b.company ? <><br />Company: {b.company}</> : null}
+                      {b.flightNumber ? <><br />Flight: {b.flightNumber}</> : null}
+                      {b.invoiceAddress ? <><br />Invoice: {b.invoiceAddress}</> : null}
+                      {b.whatsappOptIn ? <><br />WhatsApp updates: yes</> : null}</p>
                     <p><span>Pickup</span>{b.pickupLocation}<br />{b.pickupDate} at {b.pickupTime}</p>
                     <p><span>Return</span>{b.returnLocation}<br />{b.returnDate} at {b.returnTime}<br />{b.days} day{b.days > 1 ? "s" : ""}</p>
                     <p><span>Price</span>{money(b.pricePerDay)}/day
+                      {b.protection ? <><br />Protection: {b.protection.name} ({money(b.protection.pricePerDay)}/day, deductible {money(b.protection.deductible)})</> : null}
+                      {b.flexible ? <><br />Stay flexible: yes</> : null}
+                      {b.mileage ? <><br />Mileage: {b.mileage}</> : null}
                       {b.extras.length ? <><br />Extras: {b.extras.map((e) => e.name).join(", ")}</> : <><br />No extras</>}
+                      {b.payMethod ? <><br />{b.payMethod}</> : null}
                       <br />Subtotal {money(b.subtotal)} + VAT {money(b.vat)}</p>
                   </div>
                   <div className="admin-booking-actions">
