@@ -9,7 +9,7 @@ WhatsApp, email, locations). Phone/WhatsApp/email are currently **placeholders**
 **Change cars/prices:** edit `src/lib/cars.ts`. Car prices are the company's own
 **AED/day rates** (Kia Picanto AED 50/day → Range Rover VIP AED 1,000/day,
 Toyota Land Cruiser AED 500/day). Extras follow Sixt UAE-style pricing:
-250 km/day included, unlimited km +AED 23/day, all-inclusive protection
+250 km/day included (extra km AED 0.50/km at return), Stay flexible +AED 20/day, all-inclusive protection
 AED 61/day, additional driver AED 15/day.
 
 Features: location/date/time search, 16-car Dubai fleet (Kia Picanto AED 50/day

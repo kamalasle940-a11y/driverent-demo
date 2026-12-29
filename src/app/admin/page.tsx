@@ -273,8 +273,9 @@ export default function AdminPage() {
                     <p><span>Return</span>{b.returnLocation}<br />{b.returnDate} at {b.returnTime}<br />{b.days} day{b.days > 1 ? "s" : ""}</p>
                     <p><span>Price</span>{money(b.pricePerDay)}/day
                       {b.protection ? <><br />Protection: {b.protection.name} ({money(b.protection.pricePerDay)}/day, deductible {money(b.protection.deductible)})</> : null}
-                      {b.flexible ? <><br />Stay flexible: yes</> : null}
+                      {b.flexible ? <><br />Stay flexible: yes (+AED 20/day)</> : null}
                       {b.mileage ? <><br />Mileage: {b.mileage}</> : null}
+                      {b.extraKmPrice != null ? <><br />Extra km: AED {b.extraKmPrice.toFixed(2)}/km at return ({b.days * 250} km included)</> : null}
                       {b.extras.length ? <><br />Extras: {b.extras.map((e) => e.name).join(", ")}</> : <><br />No extras</>}
                       {b.payMethod ? <><br />{b.payMethod}</> : null}
                       <br />Subtotal {money(b.subtotal)} + VAT {money(b.vat)}</p>

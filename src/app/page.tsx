@@ -35,8 +35,9 @@ const ADDONS = [
   { id: "delivery", name: "Delivery to you", desc: "We bring the car to your hotel or home in Dubai.", price: 50, per: "trip" },
 ] as const;
 
-const UNLIMITED_KM_PRICE = 23; // AED/day, rounded from published Sixt UAE unlimited-km benchmark
-const flexPrice = (car: Car) => Math.max(10, Math.round(car.pricePerDay * 0.15 / 5) * 5);
+const EXTRA_KM_PRICE = 0.5; // AED per extra km beyond 250 km/day, charged at return
+const MILEAGE_LABEL = "250 km/day included · extra km AED 0.50/km";
+const FLEXIBLE_PRICE = 20; // AED/day flat, Stay flexible cancellation
 const badgeFor = (car: Car): string | null =>
   ["nissan-sunny", "hyundai-elantra", "kia-picanto"].includes(car.id) ? "TOP PICK"
   : car.category === "VIP" || car.category === "Luxury" ? "HIGHLY RATED" : null;
@@ -55,7 +56,6 @@ export default function Home() {
   const [cars, setCars] = useState<Car[]>(CARS);
   const [selected, setSelected] = useState<Car | null>(null);
   const [flexible, setFlexible] = useState(false);
-  const [mileage, setMileage] = useState<"unlimited" | "250">("250");
   const [protectionId, setProtectionId] = useState<string>("smart");
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -98,11 +98,10 @@ export default function Home() {
 
   // Totals for the selected car (used from the options panel onwards).
   const carTotal = selected ? selected.pricePerDay * days : 0;
-  const flexTotal = selected && flexible ? flexPrice(selected) * days : 0;
-  const mileageTotal = selected && mileage === "unlimited" ? UNLIMITED_KM_PRICE * days : 0;
+  const flexTotal = selected && flexible ? FLEXIBLE_PRICE * days : 0;
   const protectionTotal = protection.price * days;
   const addonsTotal = chosenAddons.reduce((s, a) => s + (a.per === "day" ? a.price * days : a.price), 0);
-  const subtotal = carTotal + flexTotal + mileageTotal + protectionTotal + addonsTotal;
+  const subtotal = carTotal + flexTotal + protectionTotal + addonsTotal;
   const vat = subtotal * BRAND.vatRate;
   const total = subtotal + vat;
 
@@ -133,11 +132,11 @@ export default function Home() {
         {chosenAddons.map((a) => (
           <tr key={a.id}><td>{a.name}{a.per === "day" ? ` × ${days}d` : ""}</td>
             <td>{money(a.per === "day" ? a.price * days : a.price)}</td></tr>))}
-        <tr><td>{mileage === "unlimited" ? `Unlimited km × ${days}d` : "250 km/day"}</td><td>{mileage === "unlimited" ? money(mileageTotal) : "Included"}</td></tr>
+        <tr><td>Mileage: 250 km/day included<br /><small>Extra km: AED 0.50/km, charged at return</small></td><td>Included</td></tr>
         <tr><td>VAT (5%)</td><td>{money(round2(vat))}</td></tr>
         <tr className="total"><td>Total</td><td>{money(round2(total))}</td></tr>
       </tbody></table>
-      <p className="small">Pay at pickup — card or cash. No payment taken online.</p>
+      <p className="small">Pay at pickup — card or cash. No payment taken online. Extra km over 250 km/day: AED 0.50/km, charged at return.</p>
     </aside>
   );
 
@@ -201,7 +200,7 @@ export default function Home() {
                 <button className="btn btn-primary btn-showcars" type="submit">Show cars</button>
               </div>
               <div className="sc-foot">
-                <span>{days} day{days > 1 ? "s" : ""} · free cancellation options · pay at pickup</span>
+                <span>{days} day{days > 1 ? "s" : ""} · 250 km/day included · extra km AED 0.50/km · pay at pickup</span>
                 <button type="button" className="sc-link" onClick={() => setShowBookings(true)}>View / edit my booking →</button>
               </div>
             </form>
@@ -242,7 +241,7 @@ export default function Home() {
           <h2 className="center">Renting is easy</h2>
           <div className="steps3">
             {[["1", "Show cars", "Pick location, dates and driver age — see real prices instantly."],
-              ["2", "Choose protection & extras", "Flexible cancellation, cover packages and add-ons, all priced upfront."],
+              ["2", "Choose protection & extras", "Cover packages and add-ons, all priced upfront. 250 km/day included, extra km AED 0.50/km."],
               ["3", "Book & drive", "Confirm online, pay at pickup by card or cash. Track with your reference."]].map(([n, t, d]) => (
               <div className="step3" key={n}><span className="step-num">{n}</span><h3>{t}</h3><p>{d}</p></div>))}
           </div>
@@ -267,7 +266,7 @@ export default function Home() {
               ["Sara", "Abu Hail", "Rented an Elantra for a month. Best price I found in Dubai and the team replies instantly."],
               ["Mohammed", "DXB Airport", "Landed at 2 AM, they were waiting with the car. 24 hours is real. Highly recommended."],
               ["Priya", "Bur Dubai", "No hidden fees, deposit returned fast. The Picanto was perfect for city driving."],
-              ["Omar", "Sharjah", "Patrol for a family trip — spotless inside, fair price, free cancellation gave peace of mind."],
+              ["Omar", "Sharjah", "Patrol for a family trip — spotless inside, fair price, easy booking gave peace of mind."],
               ["Fatima", "JLT", "Second time renting. Always on time, cars always clean. My go-to in Dubai now."]].map(([n, a, t]) => (
               <figure className="review" key={n}><div className="stars">★★★★★</div><blockquote>“{t}”</blockquote>
                 <figcaption><strong>{n}</strong> · {a}</figcaption></figure>))}
@@ -294,7 +293,8 @@ export default function Home() {
               ["Can I drive to other Emirates?", "Yes — drive anywhere in the UAE, including Abu Dhabi and Sharjah. Salik tolls are charged at cost. Oman trips need prior approval."],
               ["What is the fuel policy?", "Same-to-same: return the car with the same fuel level you picked it up with. Or prepay a tank in add-ons and return it empty."],
               ["Can someone else drive?", "Yes, add an Additional Driver in add-ons — they must show their licence at pickup."],
-              ["How do I cancel?", "With Stay flexible, cancel free any time before pickup. Otherwise free cancellation up to 24 hours before pickup from My Bookings or by phone."]].map(([q, a]) => (
+              ["How do I cancel?", "With Stay flexible (+AED 20/day), cancel or change free any time before pickup. Otherwise free cancellation up to 24 hours before pickup from My Bookings or by phone."],
+              ["How many kilometres are included?", "250 km/day is included in every rental. Extra kilometres are charged at AED 0.50/km at return."]].map(([q, a]) => (
               <details key={q}><summary>{q}</summary><p>{a}</p></details>))}
           </div>
         </section>
@@ -325,7 +325,7 @@ export default function Home() {
                       <small className="result-class">{car.category} · {car.year}</small>
                       <strong>{car.name}</strong>
                       <span className="result-specs">👥 {car.seats} seats · 🧳 {car.bags} bags · ⚙ {car.transmission} · ❄ A/C</span>
-                      <span className="result-specs">♾ Unlimited km available · ✓ Free cancellation options · ✓ Insurance included</span>
+                      <span className="result-specs">🛣 250 km/day included · extra km AED 0.50/km · ✓ Insurance included</span>
                       {car.deal && <span className="result-deal">{car.deal}</span>}
                     </span>
                     <span className="result-price">
@@ -342,20 +342,17 @@ export default function Home() {
                           <strong>Best price</strong><span className="option-price">Included</span>
                           <small>Free cancellation up to 24h before pickup. Pay at pickup.</small></button>
                         <button className={flexible ? "option-card on" : "option-card"} onClick={() => setFlexible(true)}>
-                          <strong>Stay flexible</strong><span className="option-price">+{money(flexPrice(car))}/day</span>
+                          <strong>Stay flexible</strong><span className="option-price">+{money(FLEXIBLE_PRICE)}/day</span>
                           <small>Cancel or change free any time before pickup — full refund, no questions.</small></button>
                       </div>
                       <h4>Mileage</h4>
                       <div className="option-grid">
-                        <button className={mileage === "unlimited" ? "option-card on" : "option-card"} onClick={() => setMileage("unlimited")}>
-                          <strong>Unlimited km</strong><span className="option-price">+{money(UNLIMITED_KM_PRICE)}/day</span>
-                          <small>Drive anywhere in the UAE without watching the odometer. Extra per day.</small></button>
-                        <button className={mileage === "250" ? "option-card on" : "option-card"} onClick={() => setMileage("250")}>
+                        <div className="option-card on" aria-label="Mileage included">
                           <strong>250 km/day</strong><span className="option-price">Included</span>
-                          <small>Plenty for Dubai city driving. Extra km charged at pickup rates.</small></button>
+                          <small>{days * 250} km included for {days} day{days > 1 ? "s" : ""}. Extra km: <b>AED 0.50 per km</b>, charged at return.</small></div>
                       </div>
                       <div className="flow-btns">
-                        <span className="flow-total">{money(round2((car.pricePerDay + (flexible ? flexPrice(car) : 0) + (mileage === "unlimited" ? UNLIMITED_KM_PRICE : 0)) * days * (1 + BRAND.vatRate)))} total incl. VAT</span>
+                        <span className="flow-total">{money(round2((car.pricePerDay + (flexible ? FLEXIBLE_PRICE : 0)) * days * (1 + BRAND.vatRate)))} total incl. VAT</span>
                         <button className="btn btn-primary btn-continue" onClick={() => go("protection")}>Continue →</button>
                       </div>
                     </div>)}
@@ -428,8 +425,7 @@ export default function Home() {
           overview={overview} summaryBar={summaryBar} head={stepHead("Review your booking", "addons")}
           onBook={(driver) => {
             const extras = [
-              ...(flexible ? [{ id: "flexible", name: "Stay flexible", price: flexPrice(selected), per: "day" }] : []),
-              ...(mileage === "unlimited" ? [{ id: "unlimited-km", name: "Unlimited km", price: UNLIMITED_KM_PRICE, per: "day" }] : []),
+              ...(flexible ? [{ id: "flexible", name: "Stay flexible", price: FLEXIBLE_PRICE, per: "day" }] : []),
               ...(protection.price ? [{ id: `protection-${protection.id}`, name: protection.name, price: protection.price, per: "day" }] : []),
               ...chosenAddons.map((a) => ({ id: a.id, name: a.name, price: a.price, per: a.per })),
             ];
@@ -439,7 +435,7 @@ export default function Home() {
               licence: driver.licence || undefined, driverAge, company: driver.company || undefined,
               whatsappOptIn: driver.whatsapp, invoiceAddress: driver.invoice || undefined,
               flightNumber: driver.flight || undefined, payMethod: driver.payMethod,
-              flexible, mileage: mileage === "unlimited" ? "Unlimited km" : "250 km/day",
+              flexible, mileage: MILEAGE_LABEL, extraKmPrice: EXTRA_KM_PRICE,
               protection: { id: protection.id, name: protection.name, pricePerDay: protection.price, deductible: protection.deductible },
               pickupLocation: locName, returnLocation: retLocName,
               pickupDate: pickup, pickupTime, returnDate: ret, returnTime, days, extras,
@@ -460,7 +456,8 @@ export default function Home() {
             <p>{confirmed.carName} · {confirmed.customerName}<br />
               Pickup: {confirmed.pickupLocation} · {fmtDate(confirmed.pickupDate)} at {confirmed.pickupTime}<br />
               Return: {confirmed.returnLocation} · {fmtDate(confirmed.returnDate)} at {confirmed.returnTime}</p>
-            <p>{confirmed.protection?.name} · {confirmed.mileage}{confirmed.flexible ? " · Stay flexible" : ""}</p>
+            <p>{confirmed.protection?.name} · {confirmed.mileage ?? MILEAGE_LABEL}{confirmed.flexible ? " · Stay flexible" : ""}</p>
+            {confirmed.extraKmPrice != null && <p className="small">Mileage: 250 km/day included ({confirmed.days * 250} km total). Extra km charged at AED {confirmed.extraKmPrice.toFixed(2)}/km at return — not included in the total above.</p>}
             <p>Total due at pickup: <strong>{money(confirmed.total)}</strong> (incl. 5% VAT) — {confirmed.payMethod}</p>
             <p className="small">Your booking is saved and pending confirmation — no need to message us.
               Keep reference <strong>{confirmed.ref}</strong> and track it anytime under “My bookings” with your phone number.</p>
@@ -576,13 +573,14 @@ function Review(props: {
           <div className="review-card">
             <h3>Price breakdown</h3>
             <table className="breakdown"><tbody>
+              <tr><td>Mileage: 250 km/day included ({props.days * 250} km)<br /><small>Extra km AED 0.50/km, charged at return</small></td><td>Included</td></tr>
               <tr><td>Subtotal ({props.days} day{props.days > 1 ? "s" : ""})</td><td>{money(round2(props.subtotal))}</td></tr>
               <tr><td>VAT (5%)</td><td>{money(round2(props.vat))}</td></tr>
               <tr className="total"><td>Total due at pickup</td><td>{money(round2(props.total))}</td></tr>
             </tbody></table>
             <label className="check-row">
               <input type="checkbox" checked={f.terms} onChange={(e) => set("terms", e.target.checked)} />
-              I accept the rental terms, fuel policy (same-to-same) and Salik tolls charged at cost.</label>
+              I accept the rental terms, fuel policy (same-to-same), Salik tolls at cost, and extra km over 250 km/day at AED 0.50/km charged at return.</label>
             <button className="btn btn-primary btn-booknow" disabled={!ok} onClick={() => props.onBook(f)}>
               Book now · {money(round2(props.total))} at pickup</button>
             {!ok && <p className="small">Fill in driver details, confirm age/licence and accept the terms to book.</p>}
@@ -619,7 +617,8 @@ function BookingCard({ b, onCancel }: { b: Booking; onCancel: (ref: string) => v
           {b.customerName} · {b.phone}<br />
           Pickup: {b.pickupLocation} · {b.pickupDate} {b.pickupTime}<br />
           Return: {b.returnLocation} · {b.returnDate} {b.returnTime} · {b.days}d
-          {b.protection ? <><br />{b.protection.name} · {b.mileage}{b.flexible ? " · Stay flexible" : ""}</> : null}
+          {b.protection || b.mileage ? <><br />{[b.protection?.name, b.mileage, b.flexible ? "Stay flexible" : null].filter(Boolean).join(" · ")}</> : null}
+          {b.extraKmPrice != null ? <><br />Extra km: AED {b.extraKmPrice.toFixed(2)}/km at return</> : null}
           {b.extras.length ? <><br />Extras: {b.extras.map((e) => e.name).join(", ")}</> : null}
           <br />Total due at pickup: <strong>{money(b.total)}</strong>{b.payMethod ? ` · ${b.payMethod}` : ""}
         </small>
