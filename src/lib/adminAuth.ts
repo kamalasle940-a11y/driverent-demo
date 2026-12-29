@@ -9,7 +9,7 @@ const USERNAME = "admin";
 const SALT = "infinity-fleet-admin-v1:";
 // SHA-256(SALT + default password). Default password is handed to the owner
 // privately by Muse — it is intentionally not written anywhere in the site.
-const DEFAULT_HASH = "ed291b624963642ef7b9277a7e927618038b59698ca14b4fde17aa7f420e7c2b";
+const DEFAULT_HASH = "ad17b43ab47dd3512547bb1b51f45ccdd05c1d946569d1cd2cb2bf4a16f5b641";
 const HASH_KEY = "infinity-admin-pass-hash-v1";
 const SESSION_KEY = "infinity-admin-session-v1";
 const SESSION_MS = 8 * 60 * 60 * 1000; // 8 hours
