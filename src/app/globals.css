@@ -292,3 +292,31 @@ body{background:radial-gradient(1100px 500px at 90% -5%,rgba(255,77,0,.18),trans
 .admin-login label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
 .admin-login input{padding:12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-weight:600;background:var(--panel);color:var(--text);width:100%}
 .admin-login-error{background:rgba(225,6,0,.14);border:1px solid rgba(225,6,0,.55);color:#ff7a72;border-radius:12px;padding:12px 16px;font-weight:700;margin:0}
+
+/* ── Bookings: status badges, lookup, admin tabs/stats ── */
+.status-badge{display:inline-block;font-size:12px;font-weight:900;padding:5px 11px;border-radius:999px;text-transform:uppercase;letter-spacing:.02em;vertical-align:middle}
+.status-pending{background:rgba(255,149,0,.16);color:#ffb35c;border:1px solid rgba(255,149,0,.6)}
+.status-confirmed{background:rgba(37,211,102,.16);color:#4be38a;border:1px solid rgba(37,211,102,.55)}
+.status-cancelled{background:rgba(225,6,0,.14);color:#ff7a72;border:1px solid rgba(225,6,0,.55)}
+.status-completed{background:rgba(66,165,245,.16);color:#82c4ff;border:1px solid rgba(66,165,245,.55)}
+.lookup-form{margin-bottom:8px}
+.my-bookings-head{margin:24px 0 4px}
+.admin-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.admin-tab{padding:13px 26px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:900;font-size:16px;cursor:pointer}
+.admin-tab.on{background:linear-gradient(120deg,#ff9500,#e10600);border-color:transparent;color:#fff;box-shadow:0 10px 24px rgba(255,77,0,.4)}
+.admin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:20px 0}
+.admin-stat{background:linear-gradient(165deg,#1f1f26,#131316);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.admin-stat strong{font-size:26px;color:#ffb35c}
+.admin-stat span{color:var(--muted);font-size:13px;font-weight:700}
+.admin-filter{padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:700}
+.admin-chips{margin:6px 0 18px}
+.admin-booking{background:linear-gradient(165deg,#1f1f26,#131316);border:1px solid var(--line);border-radius:18px;padding:18px}
+.admin-booking-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.admin-booking-head .admin-price{margin-left:auto}
+.admin-booking-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:14px 0;line-height:1.55}
+.admin-booking-grid p{margin:0}
+.admin-booking-grid p span{display:block;color:var(--muted);font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.admin-booking-grid a{color:#ffb35c}
+.admin-booking-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:14px}
+.admin-booking-actions label{display:flex;gap:8px;align-items:center;font-weight:800}
+.admin-booking-actions select{padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:700}

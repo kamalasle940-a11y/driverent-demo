@@ -3,19 +3,17 @@ import { useEffect, useMemo, useState } from "react";
 import { BRAND, money, whatsappUrl } from "@/lib/config";
 import { CARS, CATEGORIES, EXTRAS, type Car, type Category } from "@/lib/cars";
 import { loadFleet, FLEET_KEY } from "@/lib/fleet";
+import { loadBookings, addBooking, updateBookingStatus, findBooking, makeRef, BOOKINGS_KEY, type Booking } from "@/lib/bookings";
 import CarPhoto from "@/components/CarPhoto";
 
 const CATS: ("All" | Category)[] = ["All", ...CATEGORIES];
 const today = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
 const daysBetween = (a: string, b: string) => Math.max(1, Math.round((+new Date(b) - +new Date(a)) / 86400000) || 1);
 
-interface Booking {
-  code: string; carId: string; carName: string; location: string; pickup: string; pickupTime: string;
-  ret: string; returnTime: string; days: number; extras: string[]; total: number; name: string; createdAt: string;
-}
 
 export default function Home() {
   const [location, setLocation] = useState(BRAND.locations[0].id);
+  const [returnLocation, setReturnLocation] = useState(BRAND.locations[0].id);
   const [pickup, setPickup] = useState(today(1));
   const [ret, setRet] = useState(today(4));
   const [pickupTime, setPickupTime] = useState("10:00");
@@ -33,7 +31,12 @@ export default function Home() {
   const days = daysBetween(pickup, ret);
   const locName = BRAND.locations.find((l) => l.id === location)?.name ?? "";
 
-  useEffect(() => { try { setBookings(JSON.parse(localStorage.getItem("infinity-rentacar-bookings") || "[]")); } catch {} }, []);
+  useEffect(() => {
+    setBookings(loadBookings());
+    const onStorage = (e: StorageEvent) => { if (e.key === BOOKINGS_KEY || e.key === null) setBookings(loadBookings()); };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
   // Fleet: real cars by default, /admin Fleet Manager overrides (localStorage) when present.
   useEffect(() => {
     setCars(loadFleet());
@@ -41,14 +44,8 @@ export default function Home() {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
-  const saveBooking = (b: Booking) => {
-    const next = [b, ...bookings]; setBookings(next);
-    localStorage.setItem("infinity-rentacar-bookings", JSON.stringify(next));
-  };
-  const cancelBooking = (code: string) => {
-    const next = bookings.filter((b) => b.code !== code); setBookings(next);
-    localStorage.setItem("infinity-rentacar-bookings", JSON.stringify(next));
-  };
+  const saveBooking = (b: Booking) => setBookings(addBooking(b));
+  const cancelBooking = (ref: string) => setBookings(updateBookingStatus(ref, "Cancelled"));
 
   const fleet = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -107,7 +104,7 @@ export default function Home() {
             <label>Return date<input type="date" value={ret} min={pickup} onChange={(e) => setRet(e.target.value)} /></label>
             <label>Time<input type="time" value={returnTime} onChange={(e) => setReturnTime(e.target.value)} /></label>
             <label>Return location
-              <select value={location} onChange={(e) => setLocation(e.target.value)}>
+              <select value={returnLocation} onChange={(e) => setReturnLocation(e.target.value)}>
                 {BRAND.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
             </label>
@@ -159,7 +156,7 @@ export default function Home() {
         </div>
         <h2 className="center">Renting is easy</h2>
         <div className="steps3">
-          {[["1","Pick your car",`Choose from economy to Range Rover VIP, from AED ${fromPrice}/day.`],["2","Book in 2 minutes","Online or WhatsApp — no payment now, free cancellation."],["3","Drive Dubai","Pickup in Abu Hail or free delivery in Deira & Abu Hail."]].map(([n,t,d])=>(
+          {[["1","Pick your car",`Choose from economy to Range Rover VIP, from AED ${fromPrice}/day.`],["2","Book in 2 minutes","Book online right here — no payment now, free cancellation."],["3","Drive Dubai","Pickup in Abu Hail or free delivery in Deira & Abu Hail."]].map(([n,t,d])=>(
             <div className="step3" key={n}><span className="step-num">{n}</span><h3>{t}</h3><p>{d}</p></div>))}
         </div>
       </section>
@@ -245,7 +242,7 @@ export default function Home() {
             ["Open 24 hours", "Landing at 3 AM? Our Abu Hail office and DXB delivery never close."],
             ["No counter surprises", "The price you book is the price you pay. 5% VAT shown before you confirm."],
             ["24/7 roadside help", "Flat tyre or dead battery? One call or WhatsApp, we sort it — anywhere in the UAE."],
-            ["Book on WhatsApp", "Message us on WhatsApp and drive away in under 10 minutes."],
+            ["Book online, track anytime", "Book on this site in 2 minutes and track it with your reference + phone."],
           ].map(([t, d]) => <div className="why" key={t}><h3>{t}</h3><p>{d}</p></div>)}
         </div>
       </section>
@@ -255,10 +252,10 @@ export default function Home() {
         <div className="benefits-copy">
           <p className="eyebrow">Infinity benefits</p>
           <h2>Book in 2 minutes.<br />Drive in 10.</h2>
-          <p className="muted">No app download, no account, no payment now. Reserve online or on WhatsApp and pay at pickup — card or cash.</p>
+          <p className="muted">No app download, no account, no payment now. Reserve online right here and pay at pickup — card or cash.</p>
           <div className="benefits-btns">
             <button className="btn btn-primary" onClick={scrollFleet}>Book a car</button>
-            <a className="btn btn-whatsapp" href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp booking</a>
+            <button className="btn btn-ghost" onClick={() => setShowBookings(true)}>Track my booking</button>
           </div>
         </div>
         <div className="benefits-list">
@@ -314,7 +311,7 @@ export default function Home() {
           <p>★ {BRAND.rating} · {BRAND.reviews} Google reviews</p>
         </div>
         <div><h4>Rent</h4><a href="#fleet">Cars</a><a href="#deals">Deals</a><a href="#locations">Locations</a></div>
-        <div><h4>Help</h4><a href="#faq">FAQ</a><a href={`tel:${BRAND.phone.replace(/\s/g, "")}`}>{BRAND.phone}</a><a href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp booking</a><a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></div>
+        <div><h4>Help</h4><a href="#faq">FAQ</a><a href={`tel:${BRAND.phone.replace(/\s/g, "")}`}>{BRAND.phone}</a><a href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp us</a><a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></div>
         <div><h4>Visit us</h4><p>{BRAND.address}</p><p>{BRAND.hours}</p></div>
         <p className="legal">© {new Date().getFullYear()} {BRAND.fullName} · <span lang="ar">{BRAND.arabicName}</span> · Abu Hail, Dubai, UAE. Prices in AED, 5% VAT added at checkout.</p>
       </footer>
@@ -323,7 +320,7 @@ export default function Home() {
         <button className="btn btn-primary" onClick={scrollFleet}>Book a car · from {money(fromPrice)}/day</button>
         <a className="btn btn-whatsapp" href={whatsappUrl()} target="_blank" rel="noreferrer">WhatsApp</a>
       </div>
-      <a className="whatsapp-float" href={whatsappUrl()} target="_blank" rel="noreferrer" aria-label="Book on WhatsApp">WhatsApp booking</a>
+      <a className="whatsapp-float" href={whatsappUrl()} target="_blank" rel="noreferrer" aria-label="Book on WhatsApp">WhatsApp us</a>
 
       {detail && (
         <Modal onClose={() => setDetail(null)}>
@@ -347,23 +344,15 @@ export default function Home() {
 
       {bookingCar && (
         <BookingFlow car={bookingCar} location={location} setLocation={setLocation}
+          returnLocation={returnLocation} setReturnLocation={setReturnLocation}
           pickup={pickup} ret={ret} pickupTime={pickupTime} returnTime={returnTime}
           setPickup={setPickup} setRet={setRet} setPickupTime={setPickupTime} setReturnTime={setReturnTime}
           onClose={() => setBookingCar(null)} onDone={saveBooking} />
       )}
 
       {showBookings && (
-        <Modal onClose={() => setShowBookings(false)}>
-          <h2>My bookings</h2>
-          {bookings.length === 0 && <p className="empty">No bookings yet. Pick a car and hit Book.</p>}
-          {bookings.map((b) => (
-            <div className="booking-row" key={b.code}>
-              <div><strong>{b.carName}</strong> · {b.code}<br />
-                <small>{b.location} · {b.pickup} {b.pickupTime} → {b.ret} {b.returnTime} · {b.days}d · {money(b.total)}</small></div>
-              <button className="btn btn-ghost danger" onClick={() => cancelBooking(b.code)}>Cancel</button>
-            </div>
-          ))}
-        </Modal>
+        <MyBookings bookings={bookings} onCancel={cancelBooking}
+          onClose={() => setShowBookings(false)} />
       )}
     </main>
   );
@@ -382,6 +371,7 @@ function Modal({ children, onClose }: { children: React.ReactNode; onClose: () =
 
 function BookingFlow(props: {
   car: Car; location: string; setLocation: (v: string) => void;
+  returnLocation: string; setReturnLocation: (v: string) => void;
   pickup: string; ret: string; pickupTime: string; returnTime: string;
   setPickup: (v: string) => void; setRet: (v: string) => void;
   setPickupTime: (v: string) => void; setReturnTime: (v: string) => void;
@@ -395,6 +385,7 @@ function BookingFlow(props: {
   const [confirmed, setConfirmed] = useState<Booking | null>(null);
   const days = daysBetween(props.pickup, props.ret);
   const locName = BRAND.locations.find((l) => l.id === props.location)?.name ?? "";
+  const retLocName = BRAND.locations.find((l) => l.id === props.returnLocation)?.name ?? locName;
   const extrasTotal = EXTRAS.filter((e) => extras.includes(e.id))
     .reduce((s, e) => s + (e.per === "day" ? e.price * days : e.price), 0);
   const subtotal = car.pricePerDay * days + extrasTotal;
@@ -403,12 +394,19 @@ function BookingFlow(props: {
   const driverOk = name.trim().length > 1 && /.+@.+\..+/.test(email) && phone.trim().length >= 7;
 
   const confirm = () => {
-    const code = "INF-" + Math.random().toString(36).slice(2, 8).toUpperCase();
     const b: Booking = {
-      code, carId: car.id, carName: car.name, location: locName, pickup: props.pickup,
-      pickupTime: props.pickupTime, ret: props.ret, returnTime: props.returnTime, days,
-      extras: EXTRAS.filter((e) => extras.includes(e.id)).map((e) => e.name),
-      total: Math.round(total * 100) / 100, name, createdAt: new Date().toISOString(),
+      ref: makeRef(), carId: car.id, carName: car.name, pricePerDay: car.pricePerDay,
+      customerName: name.trim(), phone: phone.trim(), email: email.trim(),
+      licence: licence.trim() || undefined,
+      pickupLocation: locName, returnLocation: retLocName,
+      pickupDate: props.pickup, pickupTime: props.pickupTime,
+      returnDate: props.ret, returnTime: props.returnTime, days,
+      extras: EXTRAS.filter((e) => extras.includes(e.id))
+        .map((e) => ({ id: e.id, name: e.name, price: e.price, per: e.per })),
+      subtotal: Math.round(subtotal * 100) / 100,
+      vat: Math.round(tax * 100) / 100,
+      total: Math.round(total * 100) / 100,
+      status: "Pending", createdAt: new Date().toISOString(),
     };
     props.onDone(b); setConfirmed(b);
   };
@@ -417,13 +415,16 @@ function BookingFlow(props: {
     <Modal onClose={props.onClose}>
       <div className="confirm">
         <div className="confirm-check">✓</div>
-        <h2>Booking confirmed!</h2>
-        <p className="confirm-code">{confirmed.code}</p>
-        <p>{confirmed.carName} · {confirmed.location}<br />
-          {confirmed.pickup} at {confirmed.pickupTime} → {confirmed.ret} at {confirmed.returnTime}</p>
+        <h2>Booking received!</h2>
+        <StatusBadge status={confirmed.status} />
+        <p className="confirm-code">{confirmed.ref}</p>
+        <p>{confirmed.carName} · {confirmed.customerName}<br />
+          Pickup: {confirmed.pickupLocation} · {confirmed.pickupDate} at {confirmed.pickupTime}<br />
+          Return: {confirmed.returnLocation} · {confirmed.returnDate} at {confirmed.returnTime}</p>
         <p>Total due at pickup: <strong>{money(confirmed.total)}</strong> (incl. 5% VAT)</p>
-        <p className="small">Show this code and your licence at pickup — or send it to us on WhatsApp to confirm instantly. Free cancellation up to 24h before pickup.</p>
-        <a className="btn btn-whatsapp" href={whatsappUrl(`Hello INFINITY RENT A CAR, my booking code is ${confirmed.code} (${confirmed.carName}, ${confirmed.pickup} to ${confirmed.ret}).`)} target="_blank" rel="noreferrer">Confirm on WhatsApp</a>
+        <p className="small">Your booking is saved — no need to message us. We&apos;ll confirm it shortly;
+          keep your reference <strong>{confirmed.ref}</strong> and use it with your phone number
+          under “My bookings” to check the status anytime. Free cancellation up to 24h before pickup.</p>
         <button className="btn btn-primary" onClick={props.onClose}>Done</button>
       </div>
     </Modal>
@@ -448,6 +449,10 @@ function BookingFlow(props: {
             <label>Return date<input type="date" value={props.ret} min={props.pickup} onChange={(e) => props.setRet(e.target.value)} /></label>
             <label>Time<input type="time" value={props.returnTime} onChange={(e) => props.setReturnTime(e.target.value)} /></label>
           </div>
+          <label>Return location
+            <select value={props.returnLocation} onChange={(e) => props.setReturnLocation(e.target.value)}>
+              {BRAND.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select></label>
           <p className="small">{days} day{days > 1 ? "s" : ""} × {money(car.pricePerDay)} = {money(car.pricePerDay * days)}</p>
         </div>
       )}
@@ -478,7 +483,8 @@ function BookingFlow(props: {
       {step === 4 && (
         <div className="summary">
           <div className="card-art" style={{ background: `linear-gradient(135deg, ${car.color}33, #141416 70%)` }}><CarPhoto car={car} /></div>
-          <p><strong>{car.name}</strong> · {locName}<br />{props.pickup} {props.pickupTime} → {props.ret} {props.returnTime} · Driver: {name}</p>
+          <p><strong>{car.name}</strong><br />Pickup: {locName} · {props.pickup} {props.pickupTime}<br />
+            Return: {retLocName} · {props.ret} {props.returnTime}<br />Driver: {name} · {phone} · {email}</p>
           <table>
             <tbody>
               <tr><td>{car.name} × {days} day{days > 1 ? "s" : ""}</td><td>{money(car.pricePerDay * days)}</td></tr>
@@ -498,8 +504,74 @@ function BookingFlow(props: {
         <span className="flow-total">{money(Math.round(total * 100) / 100)} total</span>
         {step < 4
           ? <button className="btn btn-primary" disabled={step === 3 && !driverOk} onClick={() => setStep(step + 1)}>Continue</button>
-          : <button className="btn btn-primary" onClick={confirm}>Confirm booking</button>}
+          : <button className="btn btn-primary" onClick={confirm}>Confirm booking ✓</button>}
       </div>
+    </Modal>
+  );
+}
+
+function StatusBadge({ status }: { status: Booking["status"] }) {
+  return <span className={`status-badge status-${status.toLowerCase()}`}>{status}</span>;
+}
+
+function BookingCard({ b, onCancel }: { b: Booking; onCancel: (ref: string) => void }) {
+  const cancellable = b.status === "Pending" || b.status === "Confirmed";
+  return (
+    <div className="booking-row">
+      <div>
+        <strong>{b.carName}</strong> · {b.ref} <StatusBadge status={b.status} /><br />
+        <small>
+          {b.customerName} · {b.phone}<br />
+          Pickup: {b.pickupLocation} · {b.pickupDate} {b.pickupTime}<br />
+          Return: {b.returnLocation} · {b.returnDate} {b.returnTime} · {b.days}d
+          {b.extras.length ? <><br />Extras: {b.extras.map((e) => e.name).join(", ")}</> : null}
+          <br />Total due at pickup: <strong>{money(b.total)}</strong>
+        </small>
+      </div>
+      {cancellable && (
+        <button className="btn btn-ghost danger"
+          onClick={() => { if (window.confirm(`Cancel booking ${b.ref}?`)) onCancel(b.ref); }}>
+          Cancel</button>
+      )}
+    </div>
+  );
+}
+
+function MyBookings({ bookings, onCancel, onClose }: {
+  bookings: Booking[]; onCancel: (ref: string) => void; onClose: () => void;
+}) {
+  const [ref, setRef] = useState("");
+  const [phone, setPhone] = useState("");
+  const [found, setFound] = useState<Booking | null>(null);
+  const [searched, setSearched] = useState(false);
+  const lookup = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFound(findBooking(ref, phone, bookings));
+    setSearched(true);
+  };
+  // Keep the lookup result fresh if status changes (e.g. just cancelled).
+  const foundFresh = found ? bookings.find((b) => b.ref === found.ref) ?? null : null;
+  return (
+    <Modal onClose={onClose}>
+      <h2>My bookings</h2>
+      <form className="form lookup-form" onSubmit={lookup}>
+        <p className="small">Track a booking with your reference and the phone number you booked with.</p>
+        <div className="form-2">
+          <label>Booking reference
+            <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="INF-XXXXXX" required /></label>
+          <label>Phone number
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+971 50 000 0000" required /></label>
+        </div>
+        <button className="btn btn-primary" type="submit">Find my booking</button>
+        {searched && !foundFresh && (
+          <p className="small">No booking found with that reference + phone on this device.
+            Check the reference and try the phone number you booked with.</p>
+        )}
+      </form>
+      {foundFresh && <BookingCard b={foundFresh} onCancel={onCancel} />}
+      <h3 className="my-bookings-head">Bookings on this device ({bookings.length})</h3>
+      {bookings.length === 0 && <p className="empty">No bookings yet. Pick a car and hit Book.</p>}
+      {bookings.map((b) => <BookingCard key={b.ref} b={b} onCancel={onCancel} />)}
     </Modal>
   );
 }
