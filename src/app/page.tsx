@@ -119,7 +119,7 @@ export default function Home() {
             <span>Free delivery · Deira & Abu Hail</span><span>No hidden fees</span><span>Free cancellation</span>
           </div>
         </div>
-        <div className="hero-art" aria-hidden="true"><CarPhoto car={heroCar} large /><div className="hero-price-tag">from <strong>{money(fromPrice)}</strong>/day</div></div>
+        <div className="hero-art" aria-hidden="true"><CarPhoto car={heroCar} large /><div className="hero-price-tag">{heroCar.name.replace("Toyota ", "")} <strong>{money(heroCar.pricePerDay)}</strong>/day</div></div>
       </section>
 
       <div className="sticky-bar">
